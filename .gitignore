@@ -1,1 +1,42 @@
-.idea
+# IDE / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js / build
+.next/
+out/
+build/
+dist/
+next-env.d.ts
+*.tsbuildinfo
+
+# env & secrets
+.env
+.env*.local
+.env.*
+!.env.example
+
+# tests
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# logs
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+
+# deploy / tools
+.vercel
+.inngest/
+
+# Claude Code personal overrides
+.claude/settings.local.json

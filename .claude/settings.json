@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "enabledPlugins": {
+    "superpowers@claude-plugins-official": true
+  },
+  "permissions": {
+    "allow": [
+      "Bash(pnpm lint*)",
+      "Bash(pnpm typecheck*)",
+      "Bash(pnpm test*)",
+      "Bash(pnpm db:generate*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)"
+    ],
+    "ask": [
+      "Bash(pnpm db:migrate*)",
+      "Bash(pnpm add*)",
+      "Bash(git push*)"
+    ],
+    "deny": [
+      "Read(./.env*)",
+      "Bash(rm -rf*)",
+      "Bash(*drizzle-kit push*)",
+      "Bash(vercel --prod*)",
+      "Bash(git push --force*)"
+    ]
+  }
+}

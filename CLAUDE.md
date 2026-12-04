@@ -1,0 +1,45 @@
+# Launchpad
+
+Public feedback board, roadmap and changelog + admin dashboard. Multi-tenant SaaS, portfolio project.
+Product docs: docs/product/ (prd, m1-scope, data-model, erd, claude-code-kickoff). Decisions: docs/adr/. Feature specs: docs/specs/ (index in README.md).
+Next.js framework guidance: see AGENTS.md (created by Next.js once the app is scaffolded).
+
+## Current state
+Docs only — no application code yet. Next: Session 0 (feature specs), then M1.1 Skeleton.
+Until M1.1 runs, the commands below don't exist yet.
+
+## Stack
+Next.js 16 (App Router, Cache Components, Server Actions, React Compiler) · TypeScript strict · Tailwind + shadcn/ui ·
+Better Auth (magic link, GitHub, Google, organization plugin) · Drizzle + Neon Postgres · Inngest · Upstash Redis ·
+Resend · Sentry · Vitest · Playwright · pnpm. Deployed on Vercel.
+
+## Commands
+pnpm dev · pnpm lint · pnpm typecheck · pnpm test · pnpm test:e2e · pnpm db:generate · pnpm db:migrate (local/branch only)
+
+## Spec-driven workflow (must follow)
+- No feature code without a feature spec in docs/specs/ with status `ready`. If it doesn't exist or is `draft`, stop and say so.
+- Use Superpowers: brainstorming (design spec → docs/superpowers/specs/) → writing-plans (→ docs/superpowers/plans/) → TDD execution → code review → verification before completion.
+- The feature spec is the source of truth for behaviour. Design specs and plans reference feature-spec IDs (e.g. VOTE-AC-03).
+- Every acceptance criterion and edge case has at least one test whose name starts with its ID: `it("VOTE-AC-03: …")`.
+- If implementation must differ from the spec, update the feature spec in the same branch and tell me. Never silently diverge.
+- Update docs/specs/README.md status when a feature moves (draft → ready → in-progress → done).
+
+## Architecture rules (must follow)
+- Business logic lives in src/server/<domain>/ and must not import from next/* or React.
+- Server Actions (src/actions/) are public POST endpoints: every action does auth check → org membership/role check → zod validation → call src/server. No exceptions.
+- Every query on tenant data filters by organization_id; use the helpers in src/server/db/. Child tables use composite FKs (id, organization_id).
+- Third-party UI only through src/components/primitives/. Never import @/components/ui/*, @radix-ui/*, sonner or lucide-react elsewhere.
+- External services only through src/server/adapters/.
+- Side effects (email, LLM calls) run in Inngest jobs, inside step.run(), with idempotency keys. Never send email inside a request.
+- Env vars only via src/lib/env.ts (zod-validated).
+- Money in integer cents. IDs: uuid v7; URLs use public_id.
+
+## Testing
+- TDD: write the failing test first (red), then code (green), then refactor.
+- Unit: permissions, merge logic, moderation decisions, counters. Integration: Server Actions against a test DB. E2E: one Playwright happy path per feature.
+
+## Guardrails
+- Ask before changing the data model or an ADR decision; propose a new ADR instead.
+- Migrations: generate with drizzle-kit, never edit applied migrations, never run against production.
+- Run lint, typecheck and tests before saying a task is done.
+- Never read or print .env* files; never ask for secrets in chat.
