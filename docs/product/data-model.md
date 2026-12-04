@@ -1,6 +1,6 @@
 # Launchpad — Data model v0.1 (M1)
 
-Status: draft 2026-12-03, awaiting Gleb's review. Postgres (Neon) + Drizzle. Covers M1; M2+ additions listed at the end.
+Status: approved by Gleb 2026-12-04 (draft 2026-12-03). Changes from now on: ask first / new ADR (CLAUDE.md); proposed changes are tracked in docs/specs/OPEN-QUESTIONS.md (OQ-30, OQ-39, OQ-47, OQ-77). Postgres (Neon) + Drizzle. Covers M1; M2+ additions listed at the end.
 Related: m1-scope.md (behaviour), ../adr/README.md (ADR-0008 deletion, ADR-0009 tenancy).
 
 ## Conventions

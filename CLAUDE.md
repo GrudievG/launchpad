@@ -5,7 +5,8 @@ Product docs: docs/product/ (prd, m1-scope, data-model, erd, claude-code-kickoff
 Next.js framework guidance: see AGENTS.md (created by Next.js once the app is scaffolded).
 
 ## Current state
-Docs only — no application code yet. Next: Session 0 (feature specs), then M1.1 Skeleton.
+Docs only — no application code yet. Session 0 done (2026-12-04): feature specs in docs/specs/ (M1 `ready`, M2+ `draft`), data model approved.
+Next: M1.1 Skeleton (specs AUTH, ORG; kickoff §7). Open questions for later slices: docs/specs/OPEN-QUESTIONS.md — settle the ones a slice needs before its brainstorming.
 Until M1.1 runs, the commands below don't exist yet.
 
 ## Stack
@@ -20,7 +21,7 @@ pnpm dev · pnpm lint · pnpm typecheck · pnpm test · pnpm test:e2e · pnpm db
 - No feature code without a feature spec in docs/specs/ with status `ready`. If it doesn't exist or is `draft`, stop and say so.
 - Use Superpowers: brainstorming (design spec → docs/superpowers/specs/) → writing-plans (→ docs/superpowers/plans/) → TDD execution → code review → verification before completion.
 - The feature spec is the source of truth for behaviour. Design specs and plans reference feature-spec IDs (e.g. VOTE-AC-03).
-- Every acceptance criterion and edge case has at least one test whose name starts with its ID: `it("VOTE-AC-03: …")`.
+- Every acceptance criterion and edge case has at least one test whose name starts with its ID: `it("VOTE-AC-03: …")`. Items marked **Deferred** (not in M1) need no test.
 - If implementation must differ from the spec, update the feature spec in the same branch and tell me. Never silently diverge.
 - Update docs/specs/README.md status when a feature moves (draft → ready → in-progress → done).
 
@@ -31,6 +32,7 @@ pnpm dev · pnpm lint · pnpm typecheck · pnpm test · pnpm test:e2e · pnpm db
 - Third-party UI only through src/components/primitives/. Never import @/components/ui/*, @radix-ui/*, sonner or lucide-react elsewhere.
 - External services only through src/server/adapters/.
 - Side effects (email, LLM calls) run in Inngest jobs, inside step.run(), with idempotency keys. Never send email inside a request.
+  Exception (ADR-0011): emails the user is actively waiting for (magic link) may be sent in the request through the email adapter. Invites are not an exception.
 - Env vars only via src/lib/env.ts (zod-validated).
 - Money in integer cents. IDs: uuid v7; URLs use public_id.
 
