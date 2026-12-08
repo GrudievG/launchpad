@@ -54,6 +54,16 @@ describe("email adapter", () => {
     expect(await latestEmailTo(dir, "nobody@x.com")).toBeNull();
   });
 
+  it("file outbox keeps write order for emails written in the same millisecond", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
+    const dir = await mkdtemp(join(tmpdir(), "outbox-"));
+    const t = fileTransport(dir);
+    for (let i = 0; i < 30; i++) await t.send({ ...email, subject: `m${i}` });
+    const subjects = (await readOutbox(dir)).map((e) => e.subject);
+    expect(subjects).toEqual(Array.from({ length: 30 }, (_, i) => `m${i}`));
+    expect((await latestEmailTo(dir, "a@x.com"))?.subject).toBe("m29");
+  });
+
   it("resend transport calls the Resend client with from/to/subject/html/text", async () => {
     send.mockResolvedValue({ data: { id: "1" }, error: null });
     await resendTransport("key").send(email);
