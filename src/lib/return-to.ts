@@ -1,0 +1,27 @@
+/**
+ * Return-to target after sign-in (AUTH-AC-06, AUTH-EC-08). Shared by the
+ * login page (server) and the login form (client), so no Next imports.
+ *
+ * Accepts only a same-origin relative path; anything else becomes "/".
+ * The value is decoded once to catch encoded tricks (`/%2F%2Fevil.com`);
+ * a value that fails to decode is rejected. Browsers treat `\` like `/` and
+ * drop tabs/newlines in URLs, so backslashes and control characters are
+ * refused outright rather than normalised.
+ */
+export function safeReturnTo(value: string | null | undefined): string {
+  if (!value) return "/";
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(value);
+  } catch {
+    return "/";
+  }
+  for (const candidate of [value, decoded]) {
+    if (!candidate.startsWith("/")) return "/";
+    if (candidate.includes("//")) return "/";
+    if (candidate.includes("\\")) return "/";
+    if (/[\u0000-\u001f\u007f]/.test(candidate)) return "/";
+    if (/^[a-z][a-z0-9+.-]*:/i.test(candidate)) return "/";
+  }
+  return value;
+}

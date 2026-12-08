@@ -104,16 +104,18 @@ function stubProvider(provider: OAuthProvider, profile: OAuthProfile): void {
  * Runs a full OAuth round trip against Better Auth: POST /sign-in/social,
  * then the provider "redirects back" to /callback/<provider> with the state
  * from the authorization URL. Returns the callback response (a redirect) and
- * the browser's cookies afterwards.
+ * the browser's cookies afterwards. `callbackURL` is where the user started
+ * sign-in (the login page's safe return-to).
  */
 export async function oauthSignIn(
   provider: OAuthProvider,
   profile: OAuthProfile,
   cookies = "",
+  callbackURL = "/",
 ): Promise<{ response: Response; cookies: string }> {
   stubProvider(provider, profile);
   const started = await auth.handler(
-    post("/sign-in/social", cookies, { provider, callbackURL: "/" }),
+    post("/sign-in/social", cookies, { provider, callbackURL }),
   );
   if (started.status !== 200)
     throw new Error(`/sign-in/social failed: ${started.status}`);

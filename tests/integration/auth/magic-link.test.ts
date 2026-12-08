@@ -132,7 +132,7 @@ describe("magic link sign-in", () => {
     expect(response.status).toBe(302);
     const loc = new URL(response.headers.get("location")!, "http://localhost");
     expect(loc.pathname).toBe("/login");
-    expect(loc.searchParams.get("error")).toBeTruthy();
+    expect(loc.searchParams.get("error")).toBe("INVALID_TOKEN");
     expect(loc.searchParams.get("email")).toBe("a@x.com");
   });
 
@@ -145,7 +145,7 @@ describe("magic link sign-in", () => {
     expect(response.status).toBe(302);
     const loc = new URL(response.headers.get("location")!, "http://localhost");
     expect(loc.pathname).toBe("/login");
-    expect(loc.searchParams.get("error")).toBeTruthy();
+    expect(loc.searchParams.get("error")).toBe("INVALID_TOKEN");
     expect(loc.searchParams.get("email")).toBe("a@x.com");
     expect(await sessionFor(cookies)).toBeNull();
   });
