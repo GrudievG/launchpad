@@ -2,6 +2,7 @@ import type { RateLimiter } from "./types";
 
 /** Fixed-window in-process limiter. Dev/test only (env forbids it on Vercel). */
 export function createMemoryLimiter(): RateLimiter {
+  // Entries are never evicted: fine for dev/test only (env forbids memory on Vercel).
   const windows = new Map<string, { count: number; resetAt: number }>();
   return {
     async limit(key, { limit, windowSec }) {
