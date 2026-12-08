@@ -14,6 +14,7 @@ import * as schema from "@/server/db/schema";
 import { newId } from "@/server/ids";
 import { isBlockedOrgPath } from "./blocked-org-paths";
 import { checkMagicLinkLimit, clientIp } from "./magic-link-limit";
+import { mapGithubProfile, validateOAuthUserInfo } from "./oauth-policy";
 
 const MAGIC_LINK_EXPIRES_IN_SECONDS = 15 * 60;
 
@@ -71,11 +72,37 @@ export const auth = betterAuth({
   // requests/min/IP. Our hook is the source of truth for the spec limits
   // (AUTH-EC-06/07), so the built-in one is off for this path only.
   rateLimit: { customRules: { "/sign-in/magic-link": false } },
+  // OAuth errors (and other browser-flow errors) land on the login page with
+  // `?error=<code>` instead of Better Auth's own /api/auth/error page.
+  onAPIError: { errorURL: "/login" },
+  socialProviders: {
+    // Better Auth's default GitHub scopes are `read:user user:email`, so the
+    // email list (with its `verified` flags) is readable.
+    github: {
+      clientId: env.GITHUB_CLIENT_ID,
+      clientSecret: env.GITHUB_CLIENT_SECRET,
+      mapProfileToUser: mapGithubProfile,
+    },
+    google: {
+      clientId: env.GOOGLE_CLIENT_ID,
+      clientSecret: env.GOOGLE_CLIENT_SECRET,
+    },
+  },
+  // Link a provider to an existing user only when the provider says the email
+  // is verified: no provider is trusted blindly (AUTH-AC-05, AUTH-EC-04).
+  account: {
+    accountLinking: { enabled: true, trustedProviders: [] },
+  },
+  user: { validateUserInfo: validateOAuthUserInfo },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       if (isBlockedOrgPath(ctx.path)) throw new APIError("NOT_FOUND");
       if (ctx.path === "/sign-in/magic-link" && ctx.body) {
-        return { context: { body: await beforeMagicLinkRequest(ctx.body, ctx.headers) } };
+        return {
+          context: {
+            body: await beforeMagicLinkRequest(ctx.body, ctx.headers),
+          },
+        };
       }
     }),
   },

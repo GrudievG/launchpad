@@ -1,4 +1,5 @@
-import { sql } from "drizzle-orm";
+import { count as sqlCount, sql } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
 import { db } from "@/server/db/client";
 import {
   member,
@@ -9,6 +10,12 @@ import {
   type User,
 } from "@/server/db/schema";
 import { newId } from "@/server/ids";
+
+/** Number of rows in `table`. */
+export async function count(table: PgTable): Promise<number> {
+  const [row] = await db.select({ n: sqlCount() }).from(table);
+  return row.n;
+}
 
 /** Truncates every table in the public schema (migrations live in `drizzle`). */
 export async function resetDb(): Promise<void> {
