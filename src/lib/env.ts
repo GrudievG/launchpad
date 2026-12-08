@@ -32,6 +32,15 @@ const schema = z
     const onVercel = e.VERCEL_ENV !== undefined;
     const production = e.VERCEL_ENV === "production";
 
+    // Previews derive the auth base URL from VERCEL_URL (known only at deploy
+    // time); everywhere else it must be explicit (design §4.6).
+    const previewWithUrl = e.VERCEL_ENV === "preview" && !!e.VERCEL_URL;
+    if (!e.BETTER_AUTH_URL && !previewWithUrl)
+      issue(
+        "BETTER_AUTH_URL",
+        "required unless VERCEL_ENV is 'preview' and VERCEL_URL is set",
+      );
+
     if (production && e.EMAIL_TRANSPORT !== "resend")
       issue("EMAIL_TRANSPORT", "must be 'resend' in production");
     if (e.EMAIL_TRANSPORT === "resend" && !production)
@@ -62,6 +71,13 @@ const schema = z
   });
 
 export type ServerEnv = z.infer<typeof schema>;
+
+/** Better Auth base URL; parseServerEnv guarantees one of the two is set. */
+export function authBaseURL(e: ServerEnv): string {
+  if (e.BETTER_AUTH_URL) return e.BETTER_AUTH_URL;
+  if (e.VERCEL_URL) return `https://${e.VERCEL_URL}`;
+  throw new Error("BETTER_AUTH_URL or VERCEL_URL must be set");
+}
 
 export function parseServerEnv(
   raw: Record<string, string | undefined>,

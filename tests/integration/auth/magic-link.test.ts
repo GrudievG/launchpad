@@ -5,6 +5,7 @@ import { readOutbox } from "@/server/adapters/email";
 import { auth } from "@/server/auth/auth";
 import { db } from "@/server/db/client";
 import {
+  account,
   member,
   organization,
   session,
@@ -14,6 +15,7 @@ import {
 import { createOrgRow } from "../helpers/db";
 import {
   clearOutbox,
+  cookiesFrom,
   openLatestMagicLink,
   outboxDir,
   post,
@@ -94,6 +96,8 @@ describe("magic link sign-in", () => {
     expect(await count(organization)).toBe(0);
     expect(await count(user)).toBe(1);
     expect(await count(session)).toBe(1);
+    // Better Auth 1.7.30: magic link creates no account row (OAuth does).
+    expect(await count(account)).toBe(0);
   });
 
   it("AUTH-AC-10: in test/dev no real email is sent — the link only reaches the outbox", async () => {
@@ -105,11 +109,26 @@ describe("magic link sign-in", () => {
   });
 
   it("AUTH-EC-01: the link signs in only the browser that opens it", async () => {
-    const a = await requestMagicLink("a@x.com");
-    const cookiesA = a.headers.get("set-cookie") ?? "";
+    // Browser A is already signed in as someone else and requests the link.
+    const { cookies: cookiesA } = await signIn("other@x.com");
+    const r = await requestMagicLink("a@x.com", { cookies: cookiesA });
+    expect(r.status).toBe(200);
+    expect(r.headers.getSetCookie()).toEqual([]);
+    expect(cookiesFrom(r, cookiesA)).toBe(cookiesA);
+
+    // Browser B (no cookies) opens it.
     const { cookies: cookiesB } = await openLatestMagicLink("a@x.com");
-    expect(await sessionFor(cookiesB)).not.toBeNull();
-    expect(await sessionFor(cookiesA)).toBeNull();
+    const b = await sessionFor(cookiesB);
+    expect(b?.user.email).toBe("a@x.com");
+
+    // A is neither transferred nor upgraded.
+    const a = await sessionFor(cookiesA);
+    expect(a?.user.email).toBe("other@x.com");
+    const rows = await db
+      .select()
+      .from(session)
+      .where(eq(session.userId, b!.user.id));
+    expect(rows).toHaveLength(1);
   });
 
   it("AUTH-EC-02: a used link redirects to /login with an error code and the email", async () => {
