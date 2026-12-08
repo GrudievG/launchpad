@@ -20,7 +20,7 @@ Out: org creation, roles and invites (ORG, MEMBER) · demo one-click login (DEMO
 - AUTH-AC-05 Given an existing user, When they sign in with another method whose email is the same **and verified**, Then the same `user` row is used and a new `account` row is linked (one person = one account).
 - AUTH-AC-06 Given a visitor who started sign-in from page X, When sign-in completes (any method, including magic link opened in the same browser), Then they land back on page X.
 - AUTH-AC-07 Given a signed-in user, When they sign out, Then their session is ended and they are shown as signed out on the next request.
-- AUTH-AC-08 Given a user signs in for the first time, Then only global identity is created (`user`, `account`, `session`); no `member` or `end_user_profiles` rows are created (those are created by ORG/MEMBER or lazily on first post/vote/comment in an org).
+- AUTH-AC-08 Given a user signs in for the first time, Then only global identity is created (`user` and `session`, plus an `account` row for OAuth methods — magic link creates none); no `member` or `end_user_profiles` rows are created (those are created by ORG/MEMBER or lazily on first post/vote/comment in an org).
 - AUTH-AC-09 Given an unauthenticated request to any Server Action that requires a user, Then it is rejected before validation or business logic runs (`requireUser`), regardless of what the UI shows.
 - AUTH-AC-10 Given the dev or preview environment, When a magic link is requested, Then no real email is sent; in dev the link is logged to the server console (kickoff §7), in preview it goes to a sink / Resend test mode.
 

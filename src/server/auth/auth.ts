@@ -7,7 +7,7 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { magicLink } from "better-auth/plugins/magic-link";
 import { organization } from "better-auth/plugins/organization";
-import { env } from "@/lib/env";
+import { authBaseURL, env } from "@/lib/env";
 import { sendEmail } from "@/server/adapters/email";
 import { db } from "@/server/db/client";
 import * as schema from "@/server/db/schema";
@@ -53,7 +53,7 @@ async function sendMagicLink({ email, url }: { email: string; url: string }) {
 
 export const auth = betterAuth({
   appName: "Launchpad",
-  baseURL: env.BETTER_AUTH_URL ?? `https://${env.VERCEL_URL}`,
+  baseURL: authBaseURL(env),
   secret: env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, { provider: "pg", schema }),
   advanced: {
