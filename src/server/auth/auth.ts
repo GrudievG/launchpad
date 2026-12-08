@@ -13,6 +13,7 @@ import { db } from "@/server/db/client";
 import * as schema from "@/server/db/schema";
 import { newId } from "@/server/ids";
 import { isBlockedOrgPath } from "./blocked-org-paths";
+import { checkMagicLinkLimit, clientIp } from "./magic-link-limit";
 
 const MAGIC_LINK_EXPIRES_IN_SECONDS = 15 * 60;
 
@@ -34,9 +35,16 @@ type MagicLinkBody = Record<string, unknown> & { email?: unknown };
  */
 async function beforeMagicLinkRequest(
   body: MagicLinkBody,
+  headers: Headers | undefined,
 ): Promise<MagicLinkBody> {
   if (typeof body.email !== "string") return body; // Better Auth rejects it.
   const email = normalizeEmail(body.email);
+  // Before the endpoint runs: a limited request creates no token, sends no email.
+  if ((await checkMagicLinkLimit(email, clientIp(headers))) === "limited")
+    throw new APIError("TOO_MANY_REQUESTS", {
+      code: "RATE_LIMITED",
+      message: "Too many requests, try again later.",
+    });
   return { ...body, email, errorCallbackURL: magicLinkErrorURL(email) };
 }
 
@@ -59,11 +67,15 @@ export const auth = betterAuth({
   advanced: {
     database: { generateId: () => newId() },
   },
+  // Better Auth's built-in limiter (on in production) allows 5 magic-link
+  // requests/min/IP. Our hook is the source of truth for the spec limits
+  // (AUTH-EC-06/07), so the built-in one is off for this path only.
+  rateLimit: { customRules: { "/sign-in/magic-link": false } },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       if (isBlockedOrgPath(ctx.path)) throw new APIError("NOT_FOUND");
       if (ctx.path === "/sign-in/magic-link" && ctx.body) {
-        return { context: { body: await beforeMagicLinkRequest(ctx.body) } };
+        return { context: { body: await beforeMagicLinkRequest(ctx.body, ctx.headers) } };
       }
     }),
   },
