@@ -1,5 +1,4 @@
-import { count as sqlCount, eq } from "drizzle-orm";
-import type { PgTable } from "drizzle-orm/pg-core";
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readOutbox } from "@/server/adapters/email";
 import { auth } from "@/server/auth/auth";
@@ -12,7 +11,7 @@ import {
   user,
   verification,
 } from "@/server/db/schema";
-import { createOrgRow } from "../helpers/db";
+import { count, createOrgRow } from "../helpers/db";
 import {
   clearOutbox,
   cookiesFrom,
@@ -38,11 +37,6 @@ vi.mock("resend", () => ({
 
 const UUID_V7 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-
-async function count(table: PgTable): Promise<number> {
-  const [row] = await db.select({ n: sqlCount() }).from(table);
-  return row.n;
-}
 
 beforeEach(async () => {
   await clearOutbox();
