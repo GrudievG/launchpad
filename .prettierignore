@@ -1,0 +1,12 @@
+drizzle/
+.next/
+node_modules/
+pnpm-lock.yaml
+src/components/ui/
+docs/
+.superpowers/
+.claude/
+next-env.d.ts
+CLAUDE.md
+README.md
+AGENTS.md
