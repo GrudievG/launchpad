@@ -81,6 +81,11 @@ export const auth = betterAuth({
     github: {
       clientId: env.GITHUB_CLIENT_ID,
       clientSecret: env.GITHUB_CLIENT_SECRET,
+      // Swaps in a `.invalid` placeholder when GitHub has no email, so that
+      // validateUserInfo refuses it. This is only safe while
+      // `overrideUserInfoOnSignIn` stays off (the default) for GitHub: with it
+      // on, a linked user's sign-in would write the placeholder (and
+      // emailVerified=false) over their stored email.
       mapProfileToUser: mapGithubProfile,
     },
     google: {

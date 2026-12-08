@@ -36,6 +36,7 @@ Out: org creation, roles and invites (ORG, MEMBER) · demo one-click login (DEMO
 - AUTH-EC-09 Sign-in with the email of a previously deleted (anonymized) account → a brand-new `user` is created; the old posts/comments/votes stay "Deleted user" and are not re-linked (ADR-0008).
 - AUTH-EC-10 Banned end user signs in → sign-in succeeds; bans are per org and enforced by the actions they block (POST, VOTE, COMMENT), not by AUTH.
 - AUTH-EC-11 Magic-link request for an email with no account → identical response to an existing account (no account enumeration). **[decided — OQ-08]**
+- AUTH-EC-12 OAuth sign-in (any provider) whose provider email is not verified and that would create a new user → refused, no rows created, redirect to `/login?error=<code>` with a generic sign-in-failed message. Prevents claiming an address before its owner. **[decided — Gleb 2026-12-08]**
 
 ## Permissions
 | Action | Anonymous | End user | Banned | Member | Admin | Owner |
