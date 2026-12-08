@@ -2,6 +2,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { defineConfig } from "vitest/config";
+import { integrationDatabaseUrl } from "./tests/integration/database-url";
 
 // Dummy values only; no .env file is read.
 const baseEnv = {
@@ -40,12 +41,12 @@ export default defineConfig({
           environment: "node",
           include: ["tests/integration/**/*.test.ts"],
           fileParallelism: false,
-          // globalSetup is added in Task 4.
+          // Refuses non-*_test databases, then applies migrations once.
+          globalSetup: ["tests/integration/global-setup.ts"],
+          setupFiles: ["tests/integration/setup.ts"],
           env: {
             ...baseEnv,
-            DATABASE_URL:
-              process.env.DATABASE_URL ??
-              "postgres://postgres:postgres@localhost:5433/launchpad_test",
+            DATABASE_URL: integrationDatabaseUrl,
             EMAIL_TRANSPORT: "file",
             EMAIL_OUTBOX_DIR: join(tmpdir(), `launchpad-outbox-${process.pid}`),
           },
