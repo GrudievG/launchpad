@@ -1,6 +1,6 @@
 # ORG — Organizations, slugs, default board, tenant guard
-Status: ready · Slice: M1.1 · Owner: Gleb
-Links: design spec — · plan — · PR(s) — · related ADRs: [ADR-0002](../adr/0002-better-auth-for-authentication-and-organizations.md), [ADR-0009](../adr/0009-multi-tenancy-shared-tables-organization-id-everywhere.md)
+Status: in-progress · Slice: M1.1 · Owner: Gleb
+Links: design spec [design](../superpowers/specs/2026-12-04-m1.1-skeleton-design.md) · plan [plan](../superpowers/plans/2026-12-04-m1.1-skeleton.md) · PR(s) — · related ADRs: [ADR-0002](../adr/0002-better-auth-for-authentication-and-organizations.md), [ADR-0009](../adr/0009-multi-tenancy-shared-tables-organization-id-everywhere.md)
 Sources: m1-scope §0, §1, §2.2, §3 · prd §1, §2, §3 · data-model (organization, member, boards, conventions) · kickoff §7
 
 Items tagged **[decided — OQ-xx]** were not in the product docs and were decided on 2026-12-04 (see [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md)).
