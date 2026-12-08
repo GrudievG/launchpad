@@ -6,8 +6,8 @@ Unresolved ambiguities: [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md). Template: [_temp
 
 | ID | Feature | Milestone / slice | Status | Design spec | Plan | PRs |
 |---|---|---|---|---|---|---|
-| [AUTH](AUTH-auth-and-accounts.md) | Auth and accounts | M1.1 | ready | — | — | — |
-| [ORG](ORG-organizations.md) | Organizations, slugs, default board, roles | M1.1 | ready | — | — | — |
+| [AUTH](AUTH-auth-and-accounts.md) | Auth and accounts | M1.1 | in-progress | [design](../superpowers/specs/2026-12-04-m1.1-skeleton-design.md) | [plan](../superpowers/plans/2026-12-04-m1.1-skeleton.md) | — |
+| [ORG](ORG-organizations.md) | Organizations, slugs, default board, roles | M1.1 | in-progress | [design](../superpowers/specs/2026-12-04-m1.1-skeleton-design.md) | [plan](../superpowers/plans/2026-12-04-m1.1-skeleton.md) | — |
 | [MEMBER](MEMBER-members-and-invites.md) | Members, invites, role changes | M1.3 (role checks M1.1) | ready | — | — | — |
 | [POST](POST-posts.md) | Posts and board | M1.2 | ready | — | — | — |
 | [VOTE](VOTE-voting.md) | Voting | M1.2 | ready | — | — | — |
