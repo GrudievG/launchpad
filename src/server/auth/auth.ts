@@ -1,6 +1,8 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+// Documented exception to "src/server never imports next/*": Better Auth
+// needs this plugin to set cookies from Server Actions.
 // nextCookies only dynamically imports next/headers inside a request and
 // returns early outside one (tests, scripts), so this file stays usable
 // without Next. It must be the last plugin.
@@ -31,8 +33,8 @@ type MagicLinkBody = Record<string, unknown> & { email?: unknown };
 
 /**
  * Request pipeline for POST /sign-in/magic-link, run before Better Auth
- * validates the body. Steps run in order; later steps (Task 7: rate limit)
- * see the normalised email.
+ * validates the body. Steps run in order; later steps (the rate limit) see
+ * the normalised email.
  */
 async function beforeMagicLinkRequest(
   body: MagicLinkBody,
