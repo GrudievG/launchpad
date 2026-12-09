@@ -36,4 +36,11 @@ describe("safeReturnTo", () => {
   ])("AUTH-EC-08: rejects %j", (v) =>
     expect(safeReturnTo(v as string)).toBe("/"),
   );
+
+  // Better Auth refuses callback URLs with encoded slashes/backslashes; fall
+  // back to "/" so sign-in still works.
+  it.each(["/acme%2Fsettings", "/acme%2fsettings", "/a%5Cb", "/a%5cb"])(
+    "AUTH-EC-08: rejects encoded slash or backslash %j",
+    (v) => expect(safeReturnTo(v)).toBe("/"),
+  );
 });

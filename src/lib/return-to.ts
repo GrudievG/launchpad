@@ -10,6 +10,9 @@
  */
 export function safeReturnTo(value: string | null | undefined): string {
   if (!value) return "/";
+  // Encoded `/` or `\` is never needed in our paths, and Better Auth rejects
+  // such callback URLs (sign-in would fail instead of falling back).
+  if (/%(2f|5c)/i.test(value)) return "/";
   let decoded: string;
   try {
     decoded = decodeURIComponent(value);
