@@ -9,13 +9,14 @@ Public feedback board, roadmap and changelog for software products, plus an admi
 - [PRD](docs/product/prd.md) · [M1 scope](docs/product/m1-scope.md) · [Data model](docs/product/data-model.md) · [ERD](docs/product/erd.md)
 - [Architecture decisions](docs/adr/README.md)
 - [Feature specs](docs/specs/) — spec-driven workflow, one spec per feature
+- [Environment variables](docs/ENVIRONMENT.md) — every variable, per environment (local, CI, preview, production)
 
 ## Getting started (local development)
 Requirements: Node.js 22+, pnpm (version pinned in `package.json` → `packageManager`; `corepack enable` picks it up).
 
 ```bash
 pnpm install
-# create .env.local with the variables validated in src/lib/env.ts (never commit it)
+# create .env.local — see docs/ENVIRONMENT.md (never commit it)
 pnpm dev
 ```
 
