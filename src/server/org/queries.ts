@@ -1,8 +1,9 @@
 import { asc, eq } from "drizzle-orm";
 import { hasRole, type Role } from "@/server/auth/roles";
 import { db } from "@/server/db/client";
-import { member, organization } from "@/server/db/schema";
-import type { OrgId } from "@/server/db/tenant";
+import { member, organization, type Board } from "@/server/db/schema";
+import { asOrgId, tenant, type OrgId } from "@/server/db/tenant";
+import { NotFoundError } from "@/server/errors";
 
 export type MyOrg = { id: string; name: string; slug: string; role: Role };
 
@@ -55,4 +56,41 @@ export async function renameOrganization(
   name: string,
 ): Promise<void> {
   await db.update(organization).set({ name }).where(eq(organization.id, orgId));
+}
+
+export type PublicBoard = { org: { name: string; slug: string }; board: Board };
+
+/**
+ * ORG-AC-04: the board shown at `/<orgSlug>` is the org's default board.
+ * Unknown slug and an org without a default board both throw the same
+ * NotFoundError (ORG-EC-05), so the two cases are indistinguishable.
+ */
+export async function getPublicBoard(orgSlug: string): Promise<PublicBoard> {
+  const [org] = await db
+    .select({
+      id: organization.id,
+      name: organization.name,
+      slug: organization.slug,
+    })
+    .from(organization)
+    .where(eq(organization.slug, orgSlug))
+    .limit(1);
+  if (!org) throw new NotFoundError();
+  const board = await tenant(asOrgId(org.id)).boards.findDefault();
+  if (!board) throw new NotFoundError();
+  return { org: { name: org.name, slug: org.slug }, board };
+}
+
+/**
+ * The post at `/<orgSlug>/p/<publicId>`. M1.1 has no posts, so every id is
+ * NotFoundError once the org resolves (ORG-EC-06). M1.2 looks the post up
+ * scoped to this org, so another org's post stays a 404, never a redirect.
+ */
+export async function getPublicPost(
+  orgSlug: string,
+  publicId: string,
+): Promise<never> {
+  await getPublicBoard(orgSlug);
+  void publicId;
+  throw new NotFoundError();
 }
