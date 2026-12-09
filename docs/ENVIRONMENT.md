@@ -20,6 +20,8 @@ Values never go in this file or in git. The app reads env only through `src/lib/
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | if `RATE_LIMIT_BACKEND=upstash` | URL / token | Upstash Redis REST credentials. |
 | `VERCEL_ENV`, `VERCEL_URL` | — | set by Vercel | Never set these in Vercel or `.env.local`. Exception: `preview.yml` sets them for the `vercel build` step only (placeholder `VERCEL_URL`) so build-time env validation passes; the deployment gets the real values from Vercel at runtime. |
 
+Vercel variables marked **Sensitive** (`BETTER_AUTH_SECRET`, `UPSTASH_*`) are not returned by `vercel pull`, so `preview.yml` gives the build step placeholders for them. They are only validated at build time; the deployment reads the real values at runtime. If you mark another validated variable Sensitive, add a placeholder for it there too.
+
 ## Script and tooling variables
 
 | Name | Read by | Notes |

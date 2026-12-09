@@ -97,12 +97,17 @@ jobs:
       # real VERCEL_URL only exists after deploy, so supply the pooled URL and a
       # build-only placeholder host. Neither reaches the deployment: runtime env comes
       # from Vercel (real VERCEL_URL) and --env on deploy.
+      # Sensitive Vercel vars come back from `vercel pull` without their real values,
+      # so they also get build-only placeholders; the deployment reads the real ones.
       - name: Build
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ENV: preview
           VERCEL_URL: build-placeholder.vercel.app
           DATABASE_URL: ${{ steps.neon.outputs.db_url_pooled }}
+          BETTER_AUTH_SECRET: build-placeholder-build-placeholder-0000
+          UPSTASH_REDIS_REST_URL: https://build-placeholder.upstash.io
+          UPSTASH_REDIS_REST_TOKEN: build-placeholder
         run: pnpm dlx vercel@68 build --token="$VERCEL_TOKEN"
 
       - name: Deploy
