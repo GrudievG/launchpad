@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { rateLimit } from "@/server/adapters/rate-limit";
 import { isDemoUser } from "@/server/auth/guards";
 import { db } from "@/server/db/client";
@@ -28,6 +29,16 @@ function isSlugTaken(error: unknown): boolean {
   return false;
 }
 
+/** `organization` is the tenant root, so this lookup has no tenant filter. */
+async function slugExists(slug: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: organization.id })
+    .from(organization)
+    .where(eq(organization.slug, slug))
+    .limit(1);
+  return row !== undefined;
+}
+
 async function underDailyLimit(userId: string): Promise<boolean> {
   try {
     const { allowed } = await rateLimit(
@@ -44,8 +55,10 @@ async function underDailyLimit(userId: string): Promise<boolean> {
 /**
  * Creates an org with the user as owner and the default "Feedback" board in
  * one transaction (ORG-AC-01). `name` must already be trimmed and 1–80 chars
- * (createOrgInput). Order: demo check → slug rules → rate limit (only valid
- * attempts use quota) → transaction. The slug is validated, never rewritten.
+ * (createOrgInput). Order: demo check → slug rules → slug taken → rate limit
+ * (only valid, free slugs use quota) → transaction. The unique constraint
+ * still settles races (23505 → Slug taken). The slug is validated, never
+ * rewritten.
  */
 export async function createOrganization(
   userId: string,
@@ -56,6 +69,9 @@ export async function createOrganization(
 
   const slug = validateSlug(input.slug);
   if (!slug.ok) throw new ValidationError({ slug: slug.message });
+
+  if (await slugExists(input.slug))
+    throw new ConflictError("slug", "Slug taken");
 
   if (!(await underDailyLimit(userId)))
     throw new RateLimitedError("Too many organizations created today.");
