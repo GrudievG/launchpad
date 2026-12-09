@@ -1,0 +1,93 @@
+name: Deploy
+
+# Production release: CI -> migrate production DB -> prebuilt Vercel production deploy.
+# The Vercel project is not connected to Git; this workflow is the only deployer.
+on:
+  push:
+    branches: [main]
+
+# One production deploy at a time; queue, never cancel one that is mid-migration.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  migrate:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Environment secret: Neon main branch, direct (non-pooled) URL. Never seed production.
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: pnpm db:migrate
+
+  deploy:
+    needs: migrate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Pull Vercel production settings
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: pnpm dlx vercel@68 pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      # next build imports src/lib/env.ts while collecting page data, so the build
+      # needs a valid env. Sensitive Vercel vars come back from `vercel pull` as
+      # "[SENSITIVE]", so every validated variable likely to be Sensitive gets a
+      # build-only placeholder (process env overrides the pulled file). None of these
+      # reach the deployment: runtime env comes from Vercel. VERCEL_ENV=production makes
+      # the production rules in env.ts apply (EMAIL_TRANSPORT=resend, RATE_LIMIT_BACKEND=upstash;
+      # both non-sensitive, taken from the pull). BETTER_AUTH_URL also comes from the pull.
+      - name: Build
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ENV: production
+          DATABASE_URL: postgres://build:placeholder@build-placeholder.invalid/launchpad
+          BETTER_AUTH_SECRET: build-placeholder-build-placeholder-0000
+          GITHUB_CLIENT_SECRET: build-placeholder
+          GOOGLE_CLIENT_SECRET: build-placeholder
+          RESEND_API_KEY: build-placeholder
+          UPSTASH_REDIS_REST_URL: https://build-placeholder.upstash.io
+          UPSTASH_REDIS_REST_TOKEN: build-placeholder
+        run: pnpm dlx vercel@68 build --prod --token="$VERCEL_TOKEN"
+
+      # Explicit target: a project's first deployment without one silently became production.
+      - name: Deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -o pipefail
+          url=$(pnpm dlx vercel@68 deploy --prebuilt --prod --token="$VERCEL_TOKEN" | tail -n 1)
+          if [[ "$url" != https://* ]]; then
+            echo "::error::vercel deploy did not print a deployment URL"
+            exit 1
+          fi
+          echo "Deployed: $url" >> "$GITHUB_STEP_SUMMARY"

@@ -7,8 +7,10 @@ on:
     branches: [development, main]
   workflow_call:
 
+# github.workflow is the caller's name when called from deploy.yml, so that run does not
+# share a group with (and cancel) the push-triggered CI run on the same ref.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:

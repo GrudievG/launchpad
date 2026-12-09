@@ -1,6 +1,6 @@
 # AUTH — Auth and accounts
 Status: in-progress · Slice: M1.1 · Owner: Gleb
-Links: design spec [design](../superpowers/specs/2026-12-04-m1.1-skeleton-design.md) · plan [plan](../superpowers/plans/2026-12-04-m1.1-skeleton.md) · PR(s) — · related ADRs: [ADR-0011](../adr/0011-emails-the-user-is-waiting-for-may-be-sent-in-the-request.md), [ADR-0002](../adr/0002-better-auth-for-authentication-and-organizations.md), [ADR-0006](../adr/0006-upstash-redis-for-rate-limiting.md), [ADR-0008](../adr/0008-account-deletion-anonymizes-instead-of-erasing.md)
+Links: design spec [design](../superpowers/specs/2026-12-04-m1.1-skeleton-design.md) · plan [plan](../superpowers/plans/2026-12-04-m1.1-skeleton.md) · PR(s) [#2](https://github.com/GrudievG/launchpad/pull/2), [#3](https://github.com/GrudievG/launchpad/pull/3) · related ADRs: [ADR-0011](../adr/0011-emails-the-user-is-waiting-for-may-be-sent-in-the-request.md), [ADR-0002](../adr/0002-better-auth-for-authentication-and-organizations.md), [ADR-0006](../adr/0006-upstash-redis-for-rate-limiting.md), [ADR-0008](../adr/0008-account-deletion-anonymizes-instead-of-erasing.md)
 Sources: m1-scope §1, §2.1, §2.11, §3 · prd §1 · data-model (Better Auth tables) · kickoff §7
 
 Items tagged **[decided — OQ-xx]** were not in the product docs and were decided on 2026-12-04 (see [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md)). Items marked **Deferred** are not in M1 and need no test.
