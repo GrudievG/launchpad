@@ -50,6 +50,9 @@ jobs:
           api_key: ${{ secrets.NEON_API_KEY }}
           branch_name: ${{ env.BRANCH_NAME }}
           branch_type: schema-only
+          # The Neon project's database and owner role (action defaults are neondb / neondb_owner).
+          database: launchpad_db
+          role: launchpad_db_owner
 
       - name: Mask branch URLs
         env:
@@ -108,7 +111,12 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           DATABASE_URL: ${{ steps.neon.outputs.db_url_pooled }}
         run: |
+          set -o pipefail
           url=$(pnpm dlx vercel@68 deploy --prebuilt --token="$VERCEL_TOKEN" --env DATABASE_URL="$DATABASE_URL" | tail -n 1)
+          if [[ "$url" != https://* ]]; then
+            echo "::error::vercel deploy did not print a deployment URL"
+            exit 1
+          fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: Comment preview URL on PR (sticky)
