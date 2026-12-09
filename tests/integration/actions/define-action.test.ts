@@ -72,6 +72,29 @@ describe("defineAction", () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it("ORG-EC-07: an org-scoped action returns not_found for a non-member and for an unknown org", async () => {
+    const { cookies } = await signIn("a@x.com");
+    await createOrgRow({ slug: "acme" });
+    const handler = vi.fn();
+    const act = defineAction(
+      {
+        schema: z.object({ slug: z.string() }),
+        org: {
+          slugFrom: (i) => (i as { slug: string }).slug,
+          minRole: "member",
+        },
+      },
+      handler,
+    );
+    for (const slug of ["acme", "no-such-org"]) {
+      expect(await act(headersWith(cookies), { slug })).toEqual({
+        ok: false,
+        error: expect.objectContaining({ code: "not_found" }),
+      });
+    }
+    expect(handler).not.toHaveBeenCalled();
+  });
+
   it("passes member and org to the handler for org-scoped actions", async () => {
     const { cookies, user } = await signIn("a@x.com");
     const org = await createOrgRow({ slug: "acme" });

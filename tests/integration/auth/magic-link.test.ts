@@ -84,7 +84,7 @@ describe("magic link sign-in", () => {
     expect(await sessionFor(cookies)).toBeNull();
   });
 
-  it("AUTH-AC-08: first sign-in creates only user, account and session rows", async () => {
+  it("AUTH-AC-08: first magic-link sign-in creates only user and session rows (no account, member or org rows)", async () => {
     await signIn("a@x.com");
     expect(await count(member)).toBe(0);
     expect(await count(organization)).toBe(0);
