@@ -1,0 +1,148 @@
+name: Preview
+
+# Per-PR preview: schema-only Neon branch + prebuilt Vercel deployment.
+# The Vercel project is not connected to Git; this workflow is the only deployer.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    branches: [development, main]
+
+# Serialise runs per PR; never cancel mid-deploy (cleanup queues behind it).
+concurrency:
+  group: preview-${{ github.event.number }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  BRANCH_NAME: preview/pr-${{ github.event.number }}
+
+jobs:
+  deploy:
+    # Fork PRs get no secrets, so skip them.
+    if: >-
+      github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # Reuses the branch on later pushes (outputs.created == 'false').
+      - name: Create or reuse Neon branch (schema-only)
+        id: neon
+        uses: neondatabase/create-branch-action@v6
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch_name: ${{ env.BRANCH_NAME }}
+          branch_type: schema-only
+
+      - name: Mask branch URLs
+        env:
+          DB_URL: ${{ steps.neon.outputs.db_url }}
+          DB_URL_POOLED: ${{ steps.neon.outputs.db_url_pooled }}
+          DB_PASSWORD: ${{ steps.neon.outputs.password }}
+        run: |
+          echo "::add-mask::$DB_URL"
+          echo "::add-mask::$DB_URL_POOLED"
+          echo "::add-mask::$DB_PASSWORD"
+
+      # Migrations need the direct (non-pooled) URL.
+      - name: Migrate
+        env:
+          DATABASE_URL: ${{ steps.neon.outputs.db_url }}
+        run: pnpm db:migrate
+
+      # Seed loads the full validated env: direct URL plus dummy non-secret values.
+      # VERCEL_ENV is deliberately unset (the seed refuses production).
+      - name: Seed
+        env:
+          SEED_ALLOWED: "1"
+          DATABASE_URL: ${{ steps.neon.outputs.db_url }}
+          BETTER_AUTH_SECRET: test-secret-test-secret-test-secret-1234
+          BETTER_AUTH_URL: http://localhost:3000
+          GITHUB_CLIENT_ID: test-github-id
+          GITHUB_CLIENT_SECRET: test-github-secret
+          GOOGLE_CLIENT_ID: test-google-id
+          GOOGLE_CLIENT_SECRET: test-google-secret
+          EMAIL_FROM: Launchpad <noreply@example.com>
+          EMAIL_TRANSPORT: console
+          RATE_LIMIT_BACKEND: memory
+        run: pnpm db:seed
+
+      - name: Pull Vercel preview settings
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: pnpm dlx vercel@68 pull --yes --environment=preview --token="$VERCEL_TOKEN"
+
+      # next build imports src/lib/env.ts while collecting page data, so the build
+      # needs a valid env. The Preview env has no DATABASE_URL (it is per PR) and the
+      # real VERCEL_URL only exists after deploy, so supply the pooled URL and a
+      # build-only placeholder host. Neither reaches the deployment: runtime env comes
+      # from Vercel (real VERCEL_URL) and --env on deploy.
+      - name: Build
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ENV: preview
+          VERCEL_URL: build-placeholder.vercel.app
+          DATABASE_URL: ${{ steps.neon.outputs.db_url_pooled }}
+        run: pnpm dlx vercel@68 build --token="$VERCEL_TOKEN"
+
+      - name: Deploy
+        id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          DATABASE_URL: ${{ steps.neon.outputs.db_url_pooled }}
+        run: |
+          url=$(pnpm dlx vercel@68 deploy --prebuilt --token="$VERCEL_TOKEN" --env DATABASE_URL="$DATABASE_URL" | tail -n 1)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Comment preview URL on PR (sticky)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+          PR_NUMBER: ${{ github.event.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          marker='<!-- launchpad-preview -->'
+          tick='`'
+          body=$(printf '%s\n**Preview deployed**\n\n- URL: %s\n- Neon branch: %s%s%s (schema-only, seeded)\n- Commit: %s%s%s\n' \
+            "$marker" "$PREVIEW_URL" "$tick" "$BRANCH_NAME" "$tick" "$tick" "$SHA" "$tick")
+          id=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
+            --jq "[.[] | select(.body | contains(\"$marker\"))][0].id // empty" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api --method PATCH "repos/$REPO/issues/comments/$id" -f body="$body" > /dev/null
+          else
+            gh api --method POST "repos/$REPO/issues/$PR_NUMBER/comments" -f body="$body" > /dev/null
+          fi
+
+  cleanup:
+    if: >-
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Tolerate a branch that never got created or is already gone.
+      - name: Delete Neon branch
+        continue-on-error: true
+        uses: neondatabase/delete-branch-action@v3
+        with:
+          project_id: ${{ vars.NEON_PROJECT_ID }}
+          api_key: ${{ secrets.NEON_API_KEY }}
+          branch: ${{ env.BRANCH_NAME }}
