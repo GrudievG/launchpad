@@ -37,7 +37,9 @@ export async function requireMember(
   userId: string,
   orgSlug: string,
   minRole: Role,
-): Promise<{ org: Organization; member: Member }> {
+): Promise<{ org: Org; member: Member }> {
+  // No tenant helpers here: this is the membership check that yields the
+  // org id they need (organization/member are the tenant root).
   const [row] = await db
     .select({ org: organization, member })
     .from(organization)
@@ -53,8 +55,6 @@ export async function requireMember(
   if (!row || !hasRole(row.member.role, minRole)) throw new NotFoundError();
   return row;
 }
-
-type Organization = Org;
 
 /** True when the user belongs to any demo organization. */
 export async function isDemoUser(userId: string): Promise<boolean> {

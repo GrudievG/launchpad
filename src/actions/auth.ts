@@ -7,8 +7,9 @@ import { auth } from "@/server/auth/auth";
 /**
  * Signs the current user out and sends them to `/`.
  *
- * No `defineAction` here (Task 10): there is no input to validate and no
- * session to require — Better Auth's sign-out is idempotent (no session
+ * Documented exception to "every action: auth → membership → zod": it skips
+ * those steps because there is no org, no input to validate and no session
+ * to require — Better Auth's sign-out is idempotent (no session
  * cookie → it just clears cookies), so an anonymous call is harmless.
  * `nextCookies()` writes the cleared session cookie onto this response.
  */
