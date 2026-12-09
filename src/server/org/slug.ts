@@ -1,3 +1,4 @@
+import { slugFormatError } from "@/lib/suggest-slug";
 import { PROFANITY } from "./profanity";
 
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
@@ -27,10 +28,6 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "orgs",
 ]);
 
-const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const MIN = 3;
-const MAX = 40;
-
 export type SlugResult =
   | { ok: true }
   | { ok: false; code: "format" | "reserved" | "profanity"; message: string };
@@ -42,14 +39,8 @@ export function isProfane(slug: string): boolean {
 
 /** Validates only; never rewrites the input (ORG-EC-03). */
 export function validateSlug(slug: string): SlugResult {
-  if (slug.length < MIN || slug.length > MAX || !SLUG_RE.test(slug)) {
-    return {
-      ok: false,
-      code: "format",
-      message:
-        "Use 3–40 lowercase letters, numbers and single hyphens; no hyphen at the start or end.",
-    };
-  }
+  const formatError = slugFormatError(slug);
+  if (formatError) return { ok: false, code: "format", message: formatError };
   if (RESERVED_SLUGS.has(slug)) {
     return {
       ok: false,
