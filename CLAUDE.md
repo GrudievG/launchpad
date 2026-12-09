@@ -5,9 +5,8 @@ Product docs: docs/product/ (prd, m1-scope, data-model, erd, claude-code-kickoff
 Next.js framework guidance: see AGENTS.md (created by Next.js once the app is scaffolded).
 
 ## Current state
-Docs only — no application code yet. Session 0 done (2026-12-04): feature specs in docs/specs/ (M1 `ready`, M2+ `draft`), data model approved.
-Next: M1.1 Skeleton (specs AUTH, ORG; kickoff §7). Open questions for later slices: docs/specs/OPEN-QUESTIONS.md — settle the ones a slice needs before its brainstorming.
-Until M1.1 runs, the commands below don't exist yet.
+M1.1 Skeleton is implemented on branch feat/m1.1-preview-pipeline (PRs #2, #3): auth (magic link, GitHub, Google), organizations, CI, per-PR preview and the production deploy workflow. Specs AUTH and ORG are `in-progress`; they become `done` once the first production release is live and smoke-checked.
+Next: release M1.1 to production (release PR development → main), then M1.2 (POST, VOTE, COMMENT, MOD). Setup and CI/CD: README.md; env reference: docs/ENVIRONMENT.md. Open questions for later slices: docs/specs/OPEN-QUESTIONS.md — settle the ones a slice needs before its brainstorming.
 
 ## Stack
 Next.js 16 (App Router, Cache Components, Server Actions, React Compiler) · TypeScript strict · Tailwind + shadcn/ui ·
