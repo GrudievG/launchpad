@@ -90,7 +90,4 @@ export function parseServerEnv(
   throw new Error(`Invalid environment variables:\n${lines.join("\n")}`);
 }
 
-export const env: ServerEnv =
-  process.env.SKIP_ENV_VALIDATION === "1"
-    ? (process.env as unknown as ServerEnv)
-    : parseServerEnv(process.env);
+export const env: ServerEnv = parseServerEnv(process.env);

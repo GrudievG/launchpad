@@ -29,7 +29,6 @@ Vercel variables marked **Sensitive** (`BETTER_AUTH_SECRET`, `UPSTASH_*`) are no
 | `DATABASE_URL` | `pnpm db:migrate`, `drizzle-kit`, integration tests | Migrations need the **direct** (non-pooled) URL on Neon. Integration tests default to `postgres://postgres:postgres@localhost:5433/launchpad_test` and refuse any database not ending in `_test`. |
 | `SEED_ALLOWED` | `pnpm db:seed` | Must be `1`. The seed also refuses when `VERCEL_ENV=production`. It loads the full app env. |
 | `E2E_DATABASE_URL` | `playwright.config.ts` | Optional; default `postgres://postgres:postgres@localhost:5433/launchpad_e2e`. |
-| `SKIP_ENV_VALIDATION` | `src/lib/env.ts` | `1` skips validation. Escape hatch only; don't set it in deployed environments. |
 | `CI` | Playwright | Set by GitHub Actions. |
 
 Unit, integration and e2e tests set their own dummy env in `vitest.config.ts` / `playwright.config.ts` and read no `.env` file.
