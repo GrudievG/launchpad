@@ -137,6 +137,29 @@ describe("org settings", () => {
     });
   });
 
+  it("ORG-AC-10: an empty or too-long new name gets a human-readable field error", async () => {
+    const { cookies, user } = await signIn("a@x.com");
+    await createOrganization(user.id, { name: "Acme", slug: "acme" });
+    const cases = [
+      { name: "", message: "Enter a name." },
+      { name: "a".repeat(81), message: "Name must be 80 characters or fewer." },
+    ];
+    for (const { name, message } of cases) {
+      const r = await renameOrgCore(headersWith(cookies), {
+        orgSlug: "acme",
+        name,
+      });
+      expect(r).toEqual({
+        ok: false,
+        error: expect.objectContaining({
+          code: "invalid",
+          fieldErrors: { name: message },
+        }),
+      });
+    }
+    expect((await orgRow("acme")).name).toBe("Acme");
+  });
+
   it("ORG-AC-10: a member cannot rename the org", async () => {
     const { cookies, user } = await signIn("a@x.com");
     const owner = await createUser();

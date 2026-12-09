@@ -8,8 +8,15 @@ import { createOrganization } from "@/server/org/create";
 import { renameOrganization } from "@/server/org/queries";
 import { defineAction } from "./define-action";
 
+/** Org name, trimmed, 1–80 chars; human copy instead of zod's defaults. */
+const orgName = z
+  .string()
+  .trim()
+  .min(1, "Enter a name.")
+  .max(80, "Name must be 80 characters or fewer.");
+
 export const createOrgInput = z.object({
-  name: z.string().trim().min(1).max(80),
+  name: orgName,
   slug: z.string(),
 });
 
@@ -52,7 +59,7 @@ export const switchOrgCore = defineAction(
 export const renameOrgInput = z
   .object({
     orgSlug: z.string(),
-    name: z.string().trim().min(1).max(80),
+    name: orgName,
   })
   // ORG-AC-07: a `slug` (or any other) key is rejected, not silently dropped.
   .strict();
