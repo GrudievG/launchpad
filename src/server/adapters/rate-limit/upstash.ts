@@ -20,10 +20,15 @@ export function createUpstashLimiter(): RateLimiter {
           redis,
           limiter: Ratelimit.slidingWindow(limit, `${windowSec} s`),
           prefix: prefix + id,
+          // Bound the wait so a hung Redis can't hang the request.
+          timeout: 2000,
         });
         instances.set(id, rl);
       }
-      const { success } = await rl.limit(key);
+      const { success, reason } = await rl.limit(key);
+      // @upstash/ratelimit resolves { success: true, reason: "timeout" } when
+      // its timeout wins; throw so callers fail closed (AUTH-EC-07, ORG-EC-11).
+      if (reason === "timeout") throw new Error("Rate limiter timeout");
       return { allowed: success };
     },
   };
