@@ -18,7 +18,7 @@ Values never go in this file or in git. The app reads env only through `src/lib/
 | `RESEND_API_KEY` | if `EMAIL_TRANSPORT=resend` | | |
 | `RATE_LIMIT_BACKEND` | yes | `memory` \| `upstash` | `upstash` required in production; `memory` not allowed on Vercel. |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | if `RATE_LIMIT_BACKEND=upstash` | URL / token | Upstash Redis REST credentials. |
-| `VERCEL_ENV`, `VERCEL_URL` | — | set by Vercel | Never set these by hand. |
+| `VERCEL_ENV`, `VERCEL_URL` | — | set by Vercel | Never set these in Vercel or `.env.local`. Exception: `preview.yml` sets them for the `vercel build` step only (placeholder `VERCEL_URL`) so build-time env validation passes; the deployment gets the real values from Vercel at runtime. |
 
 ## Script and tooling variables
 
