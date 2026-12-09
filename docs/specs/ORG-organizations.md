@@ -32,9 +32,9 @@ Out: invites, role changes, leaving, ownership transfer (MEMBER) · moderation s
 - ORG-EC-02 Profanity in slug rejected, using a small open-source word list bundled in code. **[decided — OQ-22]**
 - ORG-EC-03 Slug must be 3–40 chars of lowercase `a–z`, `0–9`, `-`, with no leading, trailing or double `-`; anything else is rejected server-side, never silently rewritten (the client only suggests a slug from the name). **[decided — OQ-22, OQ-26]**
 - ORG-EC-04 Slug already taken (including a race between two creators) → DB unique constraint wins; the loser sees "slug taken", no partial org/member/board rows remain.
-- ORG-EC-05 Unknown slug → 404.
-- ORG-EC-06 `/acme/p/<id>` where the post belongs to another org → 404 (same as non-existent), never a redirect to the other org.
-- ORG-EC-07 Signed-in non-member opens an org's admin URL or calls a member action → rejected; page and action respond 404 (same as an unknown org). **[decided — OQ-24]**
+- ORG-EC-05 Unknown slug → not-found page (`noindex`; the HTTP status may be 200 because pages stream — ADR-0012).
+- ORG-EC-06 `/acme/p/<id>` where the post belongs to another org → not-found page (same as non-existent; ADR-0012), never a redirect to the other org.
+- ORG-EC-07 Signed-in non-member opens an org's admin URL or calls a member action → rejected; the page shows the same not-found page as an unknown org (`noindex`; HTTP status may be 200 under streaming — ADR-0012) and the action returns `not_found`. **[decided — OQ-24]** **[decided — Gleb 2026-12-09, ADR-0012]**
 - ORG-EC-08 Member removed while their session is open → next request/action fails `requireMember` (AC-06).
 - ORG-EC-09 Session's `active_organization_id` points to an org the user is no longer a member of (removed, org deleted) → treated as no active org; switcher shows remaining orgs.
 - ORG-EC-10 Slug of a deleted org becomes available again (DELETE).
