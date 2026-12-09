@@ -10,6 +10,8 @@ import {
 import { Icon, type IconName } from "./Icon";
 
 export type MenuItem = {
+  /** React key; defaults to `label` (set it when labels can repeat). */
+  id?: string;
   label: string;
   onSelect: () => void;
   icon?: IconName;
@@ -29,7 +31,10 @@ export function Menu({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {items.map((item) => (
-          <DropdownMenuItem key={item.label} onSelect={item.onSelect}>
+          <DropdownMenuItem
+            key={item.id ?? item.label}
+            onSelect={item.onSelect}
+          >
             {item.icon ? <Icon name={item.icon} /> : null}
             {item.label}
           </DropdownMenuItem>
