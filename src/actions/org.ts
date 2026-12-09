@@ -1,9 +1,10 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ActionResult } from "./_lib/define-action";
-import { createOrgCore } from "./_lib/cores";
+import { createOrgCore, renameOrgCore, switchOrgCore } from "./_lib/cores";
 
 /**
  * Public POST endpoint: all checks (session, zod, demo, slug rules, rate
@@ -16,4 +17,28 @@ export async function createOrgAction(
   const result = await createOrgCore(await headers(), input);
   if (!result.ok) return result;
   redirect(result.data.redirectTo);
+}
+
+/**
+ * Public POST endpoint (ORG-AC-05): membership is checked in switchOrgCore.
+ * On success it opens the chosen org's admin area.
+ */
+export async function switchOrgAction(
+  input: unknown,
+): Promise<ActionResult<never>> {
+  const result = await switchOrgCore(await headers(), input);
+  if (!result.ok) return result;
+  redirect(result.data.redirectTo);
+}
+
+/**
+ * Public POST endpoint (ORG-AC-10): Admin/Owner only, name only. On success
+ * the current route re-renders so the header and settings show the new name.
+ */
+export async function renameOrgAction(
+  input: unknown,
+): Promise<ActionResult<{ name: string }>> {
+  const result = await renameOrgCore(await headers(), input);
+  if (result.ok) refresh();
+  return result;
 }
