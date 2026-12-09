@@ -1,4 +1,5 @@
 import { asc, eq } from "drizzle-orm";
+import { slugFormatError } from "@/lib/suggest-slug";
 import { hasRole, type Role } from "@/server/auth/roles";
 import { db } from "@/server/db/client";
 import { member, organization, type Board } from "@/server/db/schema";
@@ -66,6 +67,8 @@ export type PublicBoard = { org: { name: string; slug: string }; board: Board };
  * NotFoundError (ORG-EC-05), so the two cases are indistinguishable.
  */
 export async function getPublicBoard(orgSlug: string): Promise<PublicBoard> {
+  // A malformed slug (`robots.txt`, `wp-login.php`) can't be an org: skip the DB.
+  if (slugFormatError(orgSlug)) throw new NotFoundError();
   const [org] = await db
     .select({
       id: organization.id,
