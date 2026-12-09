@@ -207,6 +207,44 @@ describe("createOrganization", () => {
     expect(await count(organization)).toBe(5);
   });
 
+  it("ORG-EC-11: attempts on a taken slug don't use up the daily quota", async () => {
+    const other = await createUser();
+    await createOrganization(other.id, { name: "Acme", slug: "acme" });
+    const u = await createUser();
+    for (let i = 0; i < 5; i++) {
+      const taken = createOrganization(u.id, { name: "Acme", slug: "acme" });
+      await expect(taken).rejects.toBeInstanceOf(ConflictError);
+      await expect(taken).rejects.toMatchObject({
+        field: "slug",
+        message: "Slug taken",
+      });
+    }
+    for (let i = 1; i <= 5; i++)
+      await createOrganization(u.id, { name: `Org ${i}`, slug: `org-${i}` });
+    expect(await count(organization)).toBe(6);
+  });
+
+  it("ORG-AC-01: an empty or too-long name gets a human-readable field error", async () => {
+    const { cookies } = await signIn("a@x.com");
+    const cases = [
+      { name: "   ", message: "Enter a name." },
+      { name: "a".repeat(81), message: "Name must be 80 characters or fewer." },
+    ];
+    for (const { name, message } of cases) {
+      const r = await createOrgCore(headersWith(cookies), {
+        name,
+        slug: "acme",
+      });
+      expect(r).toEqual({
+        ok: false,
+        error: expect.objectContaining({
+          code: "invalid",
+          fieldErrors: { name: message },
+        }),
+      });
+    }
+  });
+
   it("Review focus 5: whitespace-only or 81-char names are rejected", async () => {
     const { cookies } = await signIn("a@x.com");
     for (const name of ["   ", "", ` ${"a".repeat(81)} `]) {
