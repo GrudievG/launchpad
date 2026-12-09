@@ -6,9 +6,9 @@ export const metadata: Metadata = {
 };
 
 /**
- * Root 404 UI: unmatched URLs, notFound() calls and the Proxy's rewrite to
- * the built-in not-found route (real HTTP 404). No request data here: it is
- * shipped with every route.
+ * Root not-found UI: unmatched URLs and notFound() calls. Under streaming
+ * the HTTP status may be 200 (ADR-0012); Next adds noindex. No request data
+ * here: it is shipped with every route.
  */
 export default function NotFound() {
   return (

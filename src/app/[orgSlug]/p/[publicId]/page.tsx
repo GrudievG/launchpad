@@ -5,7 +5,7 @@ import { getPublicPost } from "@/server/org/queries";
 
 /**
  * Post page stub. M1.1 has no posts, so every id is not found (ORG-EC-06);
- * the Proxy already answered 404, this is defence in depth. M1.2 renders
+ * the not-found page may stream with status 200 (ADR-0012). M1.2 renders
  * the post here.
  */
 export default function PublicPostPage({

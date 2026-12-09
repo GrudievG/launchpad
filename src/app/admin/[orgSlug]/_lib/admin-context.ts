@@ -7,7 +7,8 @@ import { NotFoundError, UnauthorizedError } from "@/server/errors";
 /**
  * The signed-in user plus org and membership for /admin/<orgSlug>, loaded
  * from the DB on every request (ORG-AC-06). Unknown org or non-member →
- * 404 (ORG-EC-05/07); signed out → login, back here afterwards. Deduped per
+ * the not-found page (ORG-EC-05/07, ADR-0012); signed out → login, back here
+ * afterwards. Deduped per
  * request so the layout and the page can both call it.
  */
 export const getAdminContext = cache(async (orgSlug: string) => {
