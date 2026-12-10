@@ -67,6 +67,7 @@ Unit, integration and e2e tests set their own dummy env in `vitest.config.ts` / 
 | Repo → Variables | variable | `NEON_PROJECT_ID` | `preview.yml` |
 | Repo → Variables | variable | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | `preview.yml`, `deploy.yml` |
 | Environment `production` → Secrets | secret | `DATABASE_URL` | `deploy.yml` migrate job — Neon main branch, **direct** URL |
+| Environment `production` → Required reviewers | protection rule | repo owner | Pauses `deploy.yml` before the migrate job until approved. Only migrate uses the environment, so a release needs one approval. Leave "Prevent self-review" off while there is a single reviewer. |
 
 `ci.yml` uses no secrets: it runs against Postgres service containers with dummy values.
 
@@ -77,12 +78,12 @@ The project is **not connected** to the Git repo (`vercel.json` disables Git dep
 | Name | Preview | Production |
 |---|---|---|
 | `DATABASE_URL` | **don't set** — the workflow passes the PR branch's pooled URL per deployment | Neon main branch, pooled URL |
-| `BETTER_AUTH_URL` | **don't set** (derived from `VERCEL_URL`) | the production URL |
+| `BETTER_AUTH_URL` | **don't set** (derived from `VERCEL_URL`) | `https://launchpad.grudievg.dev` |
 | `BETTER_AUTH_SECRET` | set (own value) | set (own value) |
 | `GITHUB_CLIENT_ID` / `_SECRET` | placeholders (OAuth can't complete on preview URLs) | production OAuth app |
 | `GOOGLE_CLIENT_ID` / `_SECRET` | placeholders | production OAuth client |
 | `EMAIL_TRANSPORT` | `console` (magic links in function logs) | `resend` |
-| `EMAIL_FROM` | set | verified Resend domain |
+| `EMAIL_FROM` | set | `Launchpad <noreply@mail.grudievg.dev>` (Resend domain `mail.grudievg.dev`) |
 | `RESEND_API_KEY` | — | set |
 | `RATE_LIMIT_BACKEND` | `upstash` | `upstash` |
 | `UPSTASH_REDIS_REST_URL` / `_TOKEN` | set | set |
@@ -90,4 +91,4 @@ The project is **not connected** to the Git repo (`vercel.json` disables Git dep
 ## OAuth callback URLs
 
 - Local: `http://localhost:3000/api/auth/callback/github`, `http://localhost:3000/api/auth/callback/google`
-- Production: `<production URL>/api/auth/callback/github`, `<production URL>/api/auth/callback/google`
+- Production: `https://launchpad.grudievg.dev/api/auth/callback/github`, `https://launchpad.grudievg.dev/api/auth/callback/google`
