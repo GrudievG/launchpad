@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:18
+    ports:
+      - "5433:5432" # host 5433: 5432 is often taken by a native Postgres; CI services keep 5432
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: launchpad
+    volumes:
+      # PG18 image: mount at /var/lib/postgresql (not .../data)
+      - launchpad-pgdata:/var/lib/postgresql
+      - ./docker/init-dbs.sql:/docker-entrypoint-initdb.d/init-dbs.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  launchpad-pgdata:

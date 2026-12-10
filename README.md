@@ -1,11 +1,74 @@
 # Launchpad
 
-Public feedback board, roadmap and changelog for software products, plus an admin dashboard. Multi-tenant SaaS built with Next.js 16, Better Auth, Drizzle + Neon, Inngest and Vercel.
+Public feedback board, roadmap and changelog for software products, plus an admin dashboard. Multi-tenant SaaS (portfolio project).
 
-> Status: planning done, implementation starting (M1). Setup steps and a demo link will appear here as slices ship.
+> Status: M1.1 Skeleton implemented (auth, organizations, CI/CD); awaiting its first production release. Feedback boards arrive in M1.2.
+
+## Stack
+Next.js 16 (App Router, Cache Components, Server Actions, React Compiler) · TypeScript strict · Tailwind + shadcn/ui · Better Auth (magic link, GitHub, Google, organization plugin) · Drizzle + Neon Postgres · Upstash Redis · Resend · Vitest · Playwright · pnpm. Deployed on Vercel via GitHub Actions. (Inngest and Sentry arrive in later slices.)
+
+## Local setup
+Requirements: Node.js 22+ (CI uses 24), pnpm (`corepack enable` picks up the pinned version), Docker.
+
+```bash
+docker compose up -d        # Postgres 18 on host port 5433; databases launchpad, launchpad_test, launchpad_e2e
+pnpm install
+cp .env.example .env.local  # then fill in values; see docs/ENVIRONMENT.md. Never commit it.
+
+# db:migrate / db:seed run through tsx, which does not load .env.local, so pass it explicitly:
+pnpm exec tsx --env-file=.env.local scripts/migrate.ts
+SEED_ALLOWED=1 pnpm exec tsx --env-file=.env.local scripts/seed.ts
+
+pnpm dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). Sign in as `seed@launchpad.local` (owner of org Acme: admin at `/admin/acme`, public board at `/acme`). With `EMAIL_TRANSPORT=console` the magic link is printed in the dev-server console.
+
+## Tests
+```bash
+pnpm lint && pnpm typecheck
+pnpm test        # unit + integration (needs the Docker Postgres)
+pnpm test:e2e    # Playwright happy path (needs the Docker Postgres)
+```
+Every acceptance criterion and edge case in `docs/specs/` has a test whose name starts with its ID (e.g. `AUTH-AC-03: ...`).
+
+## Branch flow
+feature branch → PR into `development` → release PR `development` → `main`. Merging to `main` deploys to production.
+Enable branch protection on `development` and `main`: require pull requests and the CI jobs as required checks (`lint`, `typecheck`, `unit`, `integration`, `migrations`, `e2e`).
+
+## CI/CD
+The Vercel project is not connected to Git (`vercel.json` disables Git deployments); GitHub Actions is the only deployer.
+
+```mermaid
+flowchart LR
+  PR[Pull request] --> CI[ci.yml: lint, typecheck, unit, integration, migrations, e2e]
+  PR --> PV[preview.yml]
+  PV --> NB[Neon schema-only branch preview/pr-N, migrate + seed]
+  NB --> VP[Vercel preview deploy + sticky PR comment]
+  PR -. closed .-> DEL[Delete Neon branch]
+  Main[Push to main] --> D[deploy.yml]
+  D --> CI2[ci.yml reused]
+  CI2 --> MIG[migrate production DB]
+  MIG --> VD[vercel build --prod + deploy --prebuilt --prod]
+```
+
+- `ci.yml` — runs on PRs and pushes to `development`/`main`, and is reused by `deploy.yml`.
+- `preview.yml` — per-PR preview with its own seeded Neon branch. Magic links on previews are in Vercel function logs (Vercel → Deployment → Logs, or `vercel logs --deployment <url>`). Previews sit behind Vercel Deployment Protection, and OAuth sign-in does not work on them.
+- `deploy.yml` — production: CI → `pnpm db:migrate` against the production database → prebuilt Vercel production deploy. Production is never seeded.
+
+### Required secrets and variables (names only; details in [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md))
+- GitHub repo secrets: `NEON_API_KEY`, `VERCEL_TOKEN`
+- GitHub repo variables: `NEON_PROJECT_ID`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`
+- GitHub environment `production` secret: `DATABASE_URL` (Neon main branch, direct connection)
+- Vercel Production env: `DATABASE_URL` (pooled), `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `GITHUB_CLIENT_ID`/`_SECRET`, `GOOGLE_CLIENT_ID`/`_SECRET`, `EMAIL_TRANSPORT=resend`, `RESEND_API_KEY`, `EMAIL_FROM`, `RATE_LIMIT_BACKEND=upstash`, `UPSTASH_REDIS_REST_URL`/`_TOKEN`
+- Vercel Preview env: see the table in ENVIRONMENT.md (no `DATABASE_URL`; the workflow passes it per PR)
+
+### OAuth callback URLs
+- Local: `http://localhost:3000/api/auth/callback/github` and `.../google`
+- Production: `<production URL>/api/auth/callback/github` and `.../google`
 
 ## Docs
-- [Project brief](docs/product/project-brief.md) — what and why
-- [PRD](docs/product/prd.md) · [M1 scope](docs/product/m1-scope.md) · [Data model](docs/product/data-model.md) · [ERD](docs/product/erd.md)
+- [Project brief](docs/product/project-brief.md) · [PRD](docs/product/prd.md) · [M1 scope](docs/product/m1-scope.md) · [Data model](docs/product/data-model.md) · [ERD](docs/product/erd.md)
 - [Architecture decisions](docs/adr/README.md)
-- [Feature specs](docs/specs/) — spec-driven workflow, one spec per feature
+- [Feature specs](docs/specs/README.md) — spec-driven workflow, one spec per feature
+- [Environment variables](docs/ENVIRONMENT.md) — every variable, per environment (local, CI, preview, production)

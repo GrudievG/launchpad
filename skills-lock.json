@@ -1,0 +1,243 @@
+{
+  "skills": {
+    "better-auth-best-practices": {
+      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+      "computedHash": "2773c3687f2cf96d659049ebf2d8c86058a33541b09360712df0dc6b1404c403",
+      "skillPath": "better-auth/best-practices/SKILL.md",
+      "source": "better-auth/skills",
+      "sourceType": "github"
+    },
+    "better-auth-security-best-practices": {
+      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+      "computedHash": "36e9710eaa13c61c00bec00a4902fdc6ed829e6de13127238ae57494e93c1d9d",
+      "skillPath": "security/SKILL.md",
+      "source": "better-auth/skills",
+      "sourceType": "github"
+    },
+    "create-auth": {
+      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+      "computedHash": "6f68253a5ab812aa8c9b70c57609aca763093a594e3b07163142e0fa7d64904a",
+      "skillPath": "better-auth/create-auth/SKILL.md",
+      "source": "better-auth/skills",
+      "sourceType": "github"
+    },
+    "email-and-password-best-practices": {
+      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+      "computedHash": "407c1244202876daa748818ed41dc55afde1b3f7aec48ae3a1f1c8a7ee40465e",
+      "skillPath": "better-auth/emailAndPassword/SKILL.md",
+      "source": "better-auth/skills",
+      "sourceType": "github"
+    },
+    "inngest-agent-evals": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "969343b5413a7a85368457d37c7dfb58f9d36239d009f3e13bd208e8e62915af",
+      "skillPath": "skills/inngest-agent-evals/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-agents": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "344dc61ec964349159d208a4d0675a62d04258733002a212496645fc47c8345f",
+      "skillPath": "skills/inngest-agents/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-api": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "ad17fd82aa8f2ab9ff7dc6616587cf7852376f7d11768267b5d2b97f3d7c96d9",
+      "skillPath": "skills/inngest-api/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-api-cli": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "c3a6070033aa2ebff8a38272d407db77cc3d45054428d36ea5f0650c77757580",
+      "skillPath": "skills/inngest-api-cli/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-brownfield-audit": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "c49f1e6b705e1244ce0286cda57f22c26049b491cfb6082f381b19ac2fc3bc5e",
+      "skillPath": "skills/inngest-brownfield-audit/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-cli": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "5e536fad0d2940153795b05b111e9baf5736fc11b9bb5878ce649095f4d7e62f",
+      "skillPath": "skills/inngest-cli/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-cloud": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "431a5691a36e3f055fef93776290be5230bb17b71f2f40fc08ca729d9b6e4176",
+      "skillPath": "skills/inngest-cloud/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-durable-functions": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "92fd58461d54e7a95788799addae49a6488cafb6ba19dfb1341fc19245a0b483",
+      "skillPath": "skills/inngest-durable-functions/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-events": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "1015324f8181e2548eacd5070b677355e0fd3432c411cb339dd63521b0fefe8e",
+      "skillPath": "skills/inngest-events/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-flow-control": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "5d500fb080d833890ba2a1e32008979a2bb3fe649523b59b0eeed4f9896f7a50",
+      "skillPath": "skills/inngest-flow-control/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-middleware": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "10c4197e9b1e6598212e94ed2d0892145c5ada5966721f8b65758e1530c469c6",
+      "skillPath": "skills/inngest-middleware/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-realtime": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "a7c5681125764c7d9637bebd42fcf4bca6f18d6410b98b295b2b99fe87a8ca2d",
+      "skillPath": "skills/inngest-realtime/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-setup": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "9b8d28447e175ec5390af8e5aecf422df2481dfc77a3c13f038c77f43fbac0e6",
+      "skillPath": "skills/inngest-setup/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-steps": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "72f68b1f01e081eadbee562afdbc1c0dd987cdb9c944baecb21e6dc100e5e7c0",
+      "skillPath": "skills/inngest-steps/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "inngest-v3-v4-migration": {
+      "commit": "082798a627bbe9c3ed3a6638a9f56116a035f122",
+      "computedHash": "7d1e329346334c9b9d250c6f9dfbb62ce0a2392709db158f298777e1a746a233",
+      "skillPath": "skills/inngest-v3-v4-migration/SKILL.md",
+      "source": "inngest/inngest-skills",
+      "sourceType": "github"
+    },
+    "migrate-radix-to-base": {
+      "commit": "c666d3cf934de461faf5ebfb24717cf06ab3bbd5",
+      "computedHash": "7644de21e9aa533904def58c30f809ae6574c3cabc6396ab8b03dee751e8ffbe",
+      "skillPath": "skills/migrate-radix-to-base/SKILL.md",
+      "source": "shadcn-ui/ui",
+      "sourceType": "github"
+    },
+    "neon-postgres": {
+      "commit": "13b4b84e425757c261eff578f414f3479c8505df",
+      "computedHash": "57d2b7c8f0523bc7e377ade5ab93a3d2ecb9515373df3c94b3b67f9a4ecb5a2e",
+      "skillPath": "skills/neon-postgres/SKILL.md",
+      "source": "neondatabase/agent-skills",
+      "sourceType": "github"
+    },
+    "next-bundle-optimizer": {
+      "commit": "5a762fb4437f96e59775e7a11f97c07671652ab9",
+      "computedHash": "2a2d38e9ba5476f6eef7a86cc1531801b454fdcd5ee8b96745973e01b5d25397",
+      "skillPath": "skills/next-bundle-optimizer/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "next-cache-components-adoption": {
+      "commit": "5a762fb4437f96e59775e7a11f97c07671652ab9",
+      "computedHash": "337c8f8a3e1f10341978cab858008f707e3a77e313de7e85d4e94e915c354a6b",
+      "skillPath": "skills/next-cache-components-adoption/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "next-cache-components-optimizer": {
+      "commit": "5a762fb4437f96e59775e7a11f97c07671652ab9",
+      "computedHash": "fb37bb1709345039ee9e172ad97df5e80d49c6066f57ba00fb80e660fac3a85f",
+      "skillPath": "skills/next-cache-components-optimizer/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "next-dev-loop": {
+      "commit": "5a762fb4437f96e59775e7a11f97c07671652ab9",
+      "computedHash": "b017504d5638aed70c9f9be8d2d5719de929144217beccef6a436a1a4df6f604",
+      "skillPath": "skills/next-dev-loop/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "next-partial-prefetching-adoption": {
+      "commit": "5a762fb4437f96e59775e7a11f97c07671652ab9",
+      "computedHash": "83e1947ddb52fc9470e8e99b2907d9024c5c376090d524a1d30e29b08ff90c7c",
+      "skillPath": "skills/next-partial-prefetching-adoption/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "next-partial-prefetching-optimizer": {
+      "commit": "5a762fb4437f96e59775e7a11f97c07671652ab9",
+      "computedHash": "c4d4d98b669a36694762293387d9a14a4242daa025453a21d766311e5eda759e",
+      "skillPath": "skills/next-partial-prefetching-optimizer/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "next-performance": {
+      "commit": "5a762fb4437f96e59775e7a11f97c07671652ab9",
+      "computedHash": "2fb210201ecac38fa78da58ddeab7df296212f9522426ab4f69a010521c33123",
+      "skillPath": "skills/next-performance/SKILL.md",
+      "source": "vercel/next.js",
+      "sourceType": "github"
+    },
+    "organization-best-practices": {
+      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+      "computedHash": "e5b1238c3b62c789918fe397ed52787742e50944343de33f459629f29b0fe922",
+      "skillPath": "better-auth/organization/SKILL.md",
+      "source": "better-auth/skills",
+      "sourceType": "github"
+    },
+    "redis-js": {
+      "commit": "b4d280735e962aa1800b33a35acc870ea1c29ed7",
+      "computedHash": "e36242f6bc9586e5274eebf2baa9b78687af15afe44c2b66799472904fa1b833",
+      "skillPath": "skills/SKILL.md",
+      "source": "upstash/redis-js",
+      "sourceType": "github"
+    },
+    "resend": {
+      "commit": "7135798c12daeed1ac05b0f3be6377188b2f24bd",
+      "computedHash": "5cba4361d5b03b5c41e265d046eb6f2985fc5fa233280edb5ddefdc24ce500e6",
+      "skillPath": "skills/resend/SKILL.md",
+      "source": "resend/resend-skills",
+      "sourceType": "github"
+    },
+    "shadcn": {
+      "commit": "c666d3cf934de461faf5ebfb24717cf06ab3bbd5",
+      "computedHash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "source": "shadcn-ui/ui",
+      "sourceType": "github"
+    },
+    "two-factor-authentication-best-practices": {
+      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
+      "computedHash": "89ca7fde92a69aec2cf7407d29058c5428e17d228e2578c79e0129d128524f38",
+      "skillPath": "better-auth/twoFactor/SKILL.md",
+      "source": "better-auth/skills",
+      "sourceType": "github"
+    },
+    "vercel-react-best-practices": {
+      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299",
+      "skillPath": "skills/react-best-practices/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

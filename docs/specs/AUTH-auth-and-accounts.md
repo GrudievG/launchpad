@@ -1,6 +1,6 @@
 # AUTH — Auth and accounts
-Status: ready · Slice: M1.1 · Owner: Gleb
-Links: design spec — · plan — · PR(s) — · related ADRs: [ADR-0011](../adr/0011-emails-the-user-is-waiting-for-may-be-sent-in-the-request.md), [ADR-0002](../adr/0002-better-auth-for-authentication-and-organizations.md), [ADR-0006](../adr/0006-upstash-redis-for-rate-limiting.md), [ADR-0008](../adr/0008-account-deletion-anonymizes-instead-of-erasing.md)
+Status: in-progress · Slice: M1.1 · Owner: Gleb
+Links: design spec [design](../superpowers/specs/2026-12-04-m1.1-skeleton-design.md) · plan [plan](../superpowers/plans/2026-12-04-m1.1-skeleton.md) · PR(s) [#2](https://github.com/GrudievG/launchpad/pull/2), [#3](https://github.com/GrudievG/launchpad/pull/3) · related ADRs: [ADR-0011](../adr/0011-emails-the-user-is-waiting-for-may-be-sent-in-the-request.md), [ADR-0002](../adr/0002-better-auth-for-authentication-and-organizations.md), [ADR-0006](../adr/0006-upstash-redis-for-rate-limiting.md), [ADR-0008](../adr/0008-account-deletion-anonymizes-instead-of-erasing.md)
 Sources: m1-scope §1, §2.1, §2.11, §3 · prd §1 · data-model (Better Auth tables) · kickoff §7
 
 Items tagged **[decided — OQ-xx]** were not in the product docs and were decided on 2026-12-04 (see [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md)). Items marked **Deferred** are not in M1 and need no test.
@@ -20,7 +20,7 @@ Out: org creation, roles and invites (ORG, MEMBER) · demo one-click login (DEMO
 - AUTH-AC-05 Given an existing user, When they sign in with another method whose email is the same **and verified**, Then the same `user` row is used and a new `account` row is linked (one person = one account).
 - AUTH-AC-06 Given a visitor who started sign-in from page X, When sign-in completes (any method, including magic link opened in the same browser), Then they land back on page X.
 - AUTH-AC-07 Given a signed-in user, When they sign out, Then their session is ended and they are shown as signed out on the next request.
-- AUTH-AC-08 Given a user signs in for the first time, Then only global identity is created (`user`, `account`, `session`); no `member` or `end_user_profiles` rows are created (those are created by ORG/MEMBER or lazily on first post/vote/comment in an org).
+- AUTH-AC-08 Given a user signs in for the first time, Then only global identity is created (`user` and `session`, plus an `account` row for OAuth methods — magic link creates none); no `member` or `end_user_profiles` rows are created (those are created by ORG/MEMBER or lazily on first post/vote/comment in an org).
 - AUTH-AC-09 Given an unauthenticated request to any Server Action that requires a user, Then it is rejected before validation or business logic runs (`requireUser`), regardless of what the UI shows.
 - AUTH-AC-10 Given the dev or preview environment, When a magic link is requested, Then no real email is sent; in dev the link is logged to the server console (kickoff §7), in preview it goes to a sink / Resend test mode.
 
@@ -36,6 +36,7 @@ Out: org creation, roles and invites (ORG, MEMBER) · demo one-click login (DEMO
 - AUTH-EC-09 Sign-in with the email of a previously deleted (anonymized) account → a brand-new `user` is created; the old posts/comments/votes stay "Deleted user" and are not re-linked (ADR-0008).
 - AUTH-EC-10 Banned end user signs in → sign-in succeeds; bans are per org and enforced by the actions they block (POST, VOTE, COMMENT), not by AUTH.
 - AUTH-EC-11 Magic-link request for an email with no account → identical response to an existing account (no account enumeration). **[decided — OQ-08]**
+- AUTH-EC-12 OAuth sign-in (any provider) whose provider email is not verified and that would create a new user → refused, no rows created, redirect to `/login?error=<code>` with a generic sign-in-failed message. Prevents claiming an address before its owner. **[decided — Gleb 2026-12-08]**
 
 ## Permissions
 | Action | Anonymous | End user | Banned | Member | Admin | Owner |
