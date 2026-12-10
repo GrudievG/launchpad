@@ -41,7 +41,8 @@ jobs:
     needs: migrate
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: production
+    # No environment here: this job needs no environment secret, and it only runs after
+    # migrate succeeds, so the production approval on migrate gates the whole release.
     env:
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
