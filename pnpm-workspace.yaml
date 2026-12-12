@@ -2,3 +2,7 @@ allowBuilds:
   esbuild: false
   sharp: false
   unrs-resolver: false
+
+# esbuild <0.25 dev-server advisory (GHSA-67mh-4wv8-2f99), pulled in by drizzle-kit via @esbuild-kit.
+overrides:
+  "@esbuild-kit/core-utils>esbuild": ^0.25.0
