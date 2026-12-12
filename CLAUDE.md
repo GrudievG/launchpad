@@ -23,6 +23,7 @@ pnpm dev · pnpm lint · pnpm typecheck · pnpm test · pnpm test:e2e · pnpm db
 - Every acceptance criterion and edge case has at least one test whose name starts with its ID: `it("VOTE-AC-03: …")`. Items marked **Deferred** (not in M1) need no test.
 - If implementation must differ from the spec, update the feature spec in the same branch and tell me. Never silently diverge.
 - Update docs/specs/README.md status when a feature moves (draft → ready → in-progress → done).
+- After each slice (M1.1, M1.2, …) is released and smoke-checked, write a handoff in docs/handoffs/ using the template in docs/handoffs/README.md, and add it to that index.
 
 ## Architecture rules (must follow)
 - Business logic lives in src/server/<domain>/ and must not import from next/* or React.
