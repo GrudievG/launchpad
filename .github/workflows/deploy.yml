@@ -1,6 +1,7 @@
 name: Deploy
 
-# Production release: CI -> migrate production DB -> prebuilt Vercel production deploy.
+# Production release: build -> migrate production DB -> prebuilt Vercel production deploy.
+# No CI re-run: the release PR's required checks already passed on the same tree.
 # The Vercel project is not connected to Git; this workflow is the only deployer.
 on:
   push:
@@ -15,34 +16,12 @@ permissions:
   contents: read
 
 jobs:
-  ci:
-    uses: ./.github/workflows/ci.yml
-
-  migrate:
-    needs: ci
+  release:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    # Environment secret: Neon main branch, direct (non-pooled) URL. Never seed production.
+    timeout-minutes: 30
+    # Required reviewers pause the job here, before anything touches production.
+    # Environment secret DATABASE_URL: Neon main branch, direct (non-pooled) URL.
     environment: production
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Migrate
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: pnpm db:migrate
-
-  deploy:
-    needs: migrate
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    # No environment here: this job needs no environment secret, and it only runs after
-    # migrate succeeds, so the production approval on migrate gates the whole release.
     env:
       VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
@@ -79,6 +58,13 @@ jobs:
           UPSTASH_REDIS_REST_URL: https://build-placeholder.upstash.io
           UPSTASH_REDIS_REST_TOKEN: build-placeholder
         run: pnpm dlx vercel@68 build --prod --token="$VERCEL_TOKEN"
+
+      # Build first: a failing build stops the release before the database changes.
+      # Never seed production.
+      - name: Migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: pnpm db:migrate
 
       # Explicit target: a project's first deployment without one silently became production.
       - name: Deploy

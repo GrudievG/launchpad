@@ -1,16 +1,15 @@
 name: CI
 
+# Pull requests only. Rulesets on development and main require these jobs and block
+# direct pushes, so code reaches either branch only after passing them; nothing re-runs
+# them after merge (deploy.yml trusts the PR checks).
 on:
   pull_request:
     branches: [development, main]
-  push:
-    branches: [development, main]
-  workflow_call:
 
-# github.workflow is the caller's name when called from deploy.yml, so that run does not
-# share a group with (and cancel) the push-triggered CI run on the same ref.
+# A new push to the PR supersedes the run for the previous one.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
