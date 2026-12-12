@@ -34,7 +34,7 @@ Every acceptance criterion and edge case in `docs/specs/` has a test whose name 
 
 ## Branch flow
 feature branch → PR into `development` → release PR `development` → `main`. Merging to `main` deploys to production.
-Enable branch protection on `development` and `main`: require pull requests and the CI jobs as required checks (`lint`, `typecheck`, `unit`, `integration`, `migrations`, `e2e`).
+Protect `development` and `main` with rulesets: require pull requests and the CI jobs as required checks. The check names are the bare job names `lint`, `typecheck`, `unit`, `integration`, `migrations`, `e2e` (not `ci / …`). CI runs on pull requests only and nothing re-runs it after merge, so these checks are the only gate before production. On `main`, leave "require branches to be up to date" off: release PRs use a merge commit, so `development` never contains `main`'s merge commits and could never be up to date. The merge result still has exactly `development`'s tree.
 
 ## CI/CD
 The Vercel project is not connected to Git (`vercel.json` disables Git deployments); GitHub Actions is the only deployer.
@@ -46,15 +46,15 @@ flowchart LR
   PV --> NB[Neon schema-only branch preview/pr-N, migrate + seed]
   NB --> VP[Vercel preview deploy + sticky PR comment]
   PR -. closed .-> DEL[Delete Neon branch]
-  Main[Push to main] --> D[deploy.yml]
-  D --> CI2[ci.yml reused]
-  CI2 --> MIG[migrate production DB]
-  MIG --> VD[vercel build --prod + deploy --prebuilt --prod]
+  Main[Push to main] --> D[deploy.yml: approval]
+  D --> B[vercel build --prod]
+  B --> MIG[migrate production DB]
+  MIG --> VD[vercel deploy --prebuilt --prod]
 ```
 
-- `ci.yml` — runs on PRs and pushes to `development`/`main`, and is reused by `deploy.yml`.
+- `ci.yml` — runs on pull requests into `development` and `main`.
 - `preview.yml` — per-PR preview with its own seeded Neon branch. Magic links on previews are in Vercel function logs (Vercel → Deployment → Logs, or `vercel logs --deployment <url>`). Previews sit behind Vercel Deployment Protection, and OAuth sign-in does not work on them.
-- `deploy.yml` — production: CI → `pnpm db:migrate` against the production database → prebuilt Vercel production deploy. Production is never seeded.
+- `deploy.yml` — production, one job in the `production` environment (one approval): `vercel build --prod` → `pnpm db:migrate` against the production database → `vercel deploy --prebuilt --prod`. A failed build never touches the database. Production is never seeded.
 
 ### Required secrets and variables (names only; details in [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md))
 - GitHub repo secrets: `NEON_API_KEY`, `VERCEL_TOKEN`
