@@ -66,8 +66,8 @@ Unit, integration and e2e tests set their own dummy env in `vitest.config.ts` / 
 | Repo → Secrets | secret | `VERCEL_TOKEN` | `preview.yml`, `deploy.yml` |
 | Repo → Variables | variable | `NEON_PROJECT_ID` | `preview.yml` |
 | Repo → Variables | variable | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | `preview.yml`, `deploy.yml` |
-| Environment `production` → Secrets | secret | `DATABASE_URL` | `deploy.yml` migrate job — Neon main branch, **direct** URL |
-| Environment `production` → Required reviewers | protection rule | repo owner | Pauses `deploy.yml` before the migrate job until approved. Only migrate uses the environment, so a release needs one approval. Leave "Prevent self-review" off while there is a single reviewer. |
+| Environment `production` → Secrets | secret | `DATABASE_URL` | `deploy.yml` release job (migrate step) — Neon main branch, **direct** URL |
+| Environment `production` → Required reviewers | protection rule | repo owner | Pauses `deploy.yml`'s single release job until approved, so a release needs one approval. Leave "Prevent self-review" off while there is a single reviewer. |
 
 `ci.yml` uses no secrets: it runs against Postgres service containers with dummy values.
 
