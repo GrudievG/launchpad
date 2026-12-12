@@ -8,6 +8,8 @@ Thumbs.db
 # dependencies
 node_modules/
 .pnpm-store/
+.pnp
+.pnp.*
 
 # Next.js / build
 .next/
@@ -22,6 +24,7 @@ next-env.d.ts
 .env*.local
 .env.*
 !.env.example
+*.pem
 
 # tests
 coverage/
@@ -31,8 +34,10 @@ blob-report/
 
 # logs
 npm-debug.log*
-pnpm-debug.log*
+yarn-debug.log*
 yarn-error.log*
+pnpm-debug.log*
+.pnpm-debug.log*
 
 # deploy / tools
 .vercel
