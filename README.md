@@ -8,7 +8,7 @@ Public feedback board, roadmap and changelog for software products, plus an admi
 Next.js 16 (App Router, Cache Components, Server Actions, React Compiler) · TypeScript strict · Tailwind + shadcn/ui · Better Auth (magic link, GitHub, Google, organization plugin) · Drizzle + Neon Postgres · Upstash Redis · Resend · Vitest · Playwright · pnpm. Deployed on Vercel via GitHub Actions. (Inngest and Sentry arrive in later slices.)
 
 ## Local setup
-Requirements: Node.js 22+ (CI uses 24), pnpm (`corepack enable` picks up the pinned version), Docker.
+Requirements: Node.js 24 (same as CI and Vercel), pnpm (`corepack enable` picks up the pinned version), Docker.
 
 ```bash
 docker compose up -d        # Postgres 18 on host port 5433; databases launchpad, launchpad_test, launchpad_e2e
