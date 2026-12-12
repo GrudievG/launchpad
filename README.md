@@ -43,7 +43,8 @@ The Vercel project is not connected to Git (`vercel.json` disables Git deploymen
 flowchart LR
   PR[Pull request] --> CI[ci.yml: lint, typecheck, unit, integration, migrations, e2e]
   PR --> PV[preview.yml]
-  PV --> NB[Neon schema-only branch preview/pr-N, migrate + seed]
+  PV --> PB[vercel build]
+  PB --> NB[Neon schema-only branch preview/pr-N, reset + migrate + seed]
   NB --> VP[Vercel preview deploy + sticky PR comment]
   PR -. closed .-> DEL[Delete Neon branch]
   Main[Push to main] --> D[deploy.yml: approval]
