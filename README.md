@@ -2,7 +2,7 @@
 
 Public feedback board, roadmap and changelog for software products, plus an admin dashboard. Multi-tenant SaaS (portfolio project).
 
-> Status: M1.1 Skeleton implemented (auth, organizations, CI/CD); awaiting its first production release. Feedback boards arrive in M1.2.
+> Status: M1.1 Skeleton is live at https://launchpad.grudievg.dev (auth, organizations, CI/CD). Feedback boards arrive in M1.2.
 
 ## Stack
 Next.js 16 (App Router, Cache Components, Server Actions, React Compiler) · TypeScript strict · Tailwind + shadcn/ui · Better Auth (magic link, GitHub, Google, organization plugin) · Drizzle + Neon Postgres · Upstash Redis · Resend · Vitest · Playwright · pnpm. Deployed on Vercel via GitHub Actions. (Inngest and Sentry arrive in later slices.)

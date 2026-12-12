@@ -5,8 +5,8 @@ Product docs: docs/product/ (prd, m1-scope, data-model, erd, claude-code-kickoff
 Next.js framework guidance: see AGENTS.md (created by Next.js once the app is scaffolded).
 
 ## Current state
-M1.1 Skeleton is implemented on branch feat/m1.1-preview-pipeline (PRs #2, #3): auth (magic link, GitHub, Google), organizations, CI, per-PR preview and the production deploy workflow. Specs AUTH and ORG are `in-progress`; they become `done` once the first production release is live and smoke-checked.
-Next: release M1.1 to production (release PR development → main), then M1.2 (POST, VOTE, COMMENT, MOD). Setup and CI/CD: README.md; env reference: docs/ENVIRONMENT.md. Open questions for later slices: docs/specs/OPEN-QUESTIONS.md — settle the ones a slice needs before its brainstorming.
+M1.1 Skeleton is released and live at https://launchpad.grudievg.dev (PRs #2, #3, #4, #6; release PR #5): auth (magic link, GitHub, Google), organizations, CI, per-PR preview and the production deploy workflow. Specs AUTH and ORG are `done`.
+Next: M1.2 (POST, VOTE, COMMENT, MOD). Releases: release PR development → main with a merge commit (feature PRs into development use rebase); Deploy needs one approval in the `production` environment. Setup and CI/CD: README.md; env reference: docs/ENVIRONMENT.md. Open questions for later slices: docs/specs/OPEN-QUESTIONS.md — settle the ones a slice needs before its brainstorming.
 
 ## Stack
 Next.js 16 (App Router, Cache Components, Server Actions, React Compiler) · TypeScript strict · Tailwind + shadcn/ui ·
