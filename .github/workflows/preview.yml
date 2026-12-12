@@ -40,11 +40,13 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Install Vercel CLI
+        run: npm install --global vercel@68
 
       - name: Pull Vercel preview settings
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: pnpm dlx vercel@68 pull --yes --environment=preview --token="$VERCEL_TOKEN"
+        run: vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
 
       # Build before touching the database: a failing build stops the run first.
       # next build imports src/lib/env.ts while collecting page data, so the build
@@ -63,7 +65,7 @@ jobs:
           BETTER_AUTH_SECRET: build-placeholder-build-placeholder-0000
           UPSTASH_REDIS_REST_URL: https://build-placeholder.upstash.io
           UPSTASH_REDIS_REST_TOKEN: build-placeholder
-        run: pnpm dlx vercel@68 build --token="$VERCEL_TOKEN"
+        run: vercel build --token="$VERCEL_TOKEN"
 
 
       # Reuses the branch on later pushes (outputs.created == 'false').
@@ -145,7 +147,7 @@ jobs:
           DATABASE_URL: ${{ steps.neon.outputs.db_url_pooled }}
         run: |
           set -o pipefail
-          url=$(pnpm dlx vercel@68 deploy --prebuilt --environment=preview --token="$VERCEL_TOKEN" --env DATABASE_URL="$DATABASE_URL" | tail -n 1)
+          url=$(vercel deploy --prebuilt --environment=preview --token="$VERCEL_TOKEN" --env DATABASE_URL="$DATABASE_URL" | tail -n 1)
           if [[ "$url" != https://* ]]; then
             echo "::error::vercel deploy did not print a deployment URL"
             exit 1

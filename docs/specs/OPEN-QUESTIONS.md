@@ -385,3 +385,18 @@ Covers M1 specs only; questions for draft stubs (DUP, ASK, IMPORT, GHDRAFT, TRIA
 - Sources: data-model.md header "Status: draft 2026-12-03, awaiting Gleb's review"; prd says companion docs win.
 - Question: are the specs allowed to treat it as authoritative? Several OQs above (OQ-30, OQ-39, OQ-47, OQ-77) propose data-model changes.
 - Proposed: confirm the data model (with any accepted changes) before M1.2 schema work.
+
+### OQ-81 Reserved slugs for Next.js metadata routes
+- Sources: ORG-EC-01 / ORG-AC-11 (the reserved list covers top-level route *folders*); Next.js metadata file conventions serve some routes from *files* at the root of `src/app`.
+- Question: should extensionless metadata routes be reserved as org slugs?
+- Facts: slugs match `^[a-z0-9]+(-[a-z0-9]+)*$`, so routes with a dot (`favicon.ico`, `robots.txt`, `sitemap.xml`, `manifest.webmanifest`) can never clash. The risk is a generated `icon.tsx`, `apple-icon.tsx`, `opengraph-image.tsx` or `twitter-image.tsx` at the app root: Next.js serves those at `/icon`, `/apple-icon`, `/opengraph-image`, `/twitter-image`, and an org with that slug would lose its board.
+- Proposed: add `icon apple-icon opengraph-image twitter-image` to the ORG-EC-01 list, and extend the ORG-AC-11 test to also list root-level metadata files (extension stripped). Land it before real orgs can take these slugs.
+- Blocks: decide before M1.2 (public boards get real traffic).
+
+### OQ-82 Encrypt stored OAuth tokens
+- Sources: Better Auth stores GitHub/Google access, refresh and id tokens in the `account` table in plaintext by default; it can encrypt them (`account.encryptOAuthTokens`).
+- Question: encrypt them, and with which key?
+- Facts: M1 never calls the providers' APIs with these tokens; they are only a liability if the database leaks. Encryption uses a server secret (default `BETTER_AUTH_SECRET`), so rotating that secret makes stored tokens unreadable (users re-link on next sign-in).
+- Proposed: turn encryption on with the default secret before any feature calls provider APIs (GitHub import/drafts, M2+), or earlier when hardening for a public launch. Existing plaintext rows are replaced on the next sign-in.
+- Blocks: GHDRAFT / IMPORT (M2+).
+
