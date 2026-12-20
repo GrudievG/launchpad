@@ -220,6 +220,7 @@ erDiagram
     jsonb categories
     jsonb scores
     enum decision "publish | hold | error | hide"
+    text content_version "version judged"
     timestamptz created_at
   }
   EMAIL_DELIVERY {

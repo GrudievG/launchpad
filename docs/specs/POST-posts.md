@@ -20,7 +20,7 @@ Out: voting (VOTE — except triggering the author auto-vote) · comments (COMME
 - POST-AC-04 Given a signed-in end user, When they submit a valid title and body, Then in one transaction: a post with a new `public_id` is created on the default board with `status = open`, the author's vote is added (VOTE-AC-04), the author is subscribed, the end-user profile is created lazily, and moderation decides `moderation_state` (MOD).
 - POST-AC-05 Given a signed-out visitor typing an idea, Then the draft is kept in localStorage under a key that includes the org slug; When they submit, Then they are sent to sign-in and, on return (AUTH-AC-06), the draft is submitted automatically with its idempotency key and then cleared.
 - POST-AC-06 Given a published post, When anyone opens `/{orgSlug}/p/{public_id}`, Then they see title, Markdown-rendered body, status, vote count/button, comments, author display name (or "Deleted user", or "Anonymous user" while the name is held — MOD-AC-12), created date. **Deferred (M1.3):** public status-change notes as a small status timeline on the post page. **[decided — OQ-33]**
-- POST-AC-07 Given the author of an editable post (AC-08 rule), When they edit title/body, Then the post is updated and re-moderated (MOD-AC-01).
+- POST-AC-07 Given the author of an editable post (AC-08 rule; a held post is editable too), When they edit title/body, Then the post is updated and re-moderated (MOD-AC-01).
 - POST-AC-08 Given a post whose status is not Open or that has an official reply, Then the author can no longer edit it **[default]**.
 - POST-AC-09 Given the author is the only voter on their post, When they delete it, Then in one transaction the post is hard-deleted, cascading its vote, subscriptions and status history, and its `moderation_checks` rows are deleted; the post disappears from the board and its URL returns 404 **[default; decided — OQ-30]**.
 - POST-AC-10 Given published board, post, pages, Then they are indexable with title and meta description; pending/hidden posts and admin pages carry `noindex`.
@@ -45,6 +45,7 @@ Out: voting (VOTE — except triggering the author auto-vote) · comments (COMME
 - POST-EC-15 Rate limiter unavailable (Upstash error or 2 s timeout) → posting fails open: the error is reported to Sentry and the post is created (moderation still runs). **[decided — OQ-34]**
 - POST-EC-16 Banned author edits or deletes their own post → rejected. **[decided — OQ-29]**
 - POST-EC-17 Workspace member (any role) opens a held post by URL → sees it with an "Awaiting approval" / "Hidden" panel and no moderation buttons in M1.2 (approve/hide ship in M1.3). **[decided — OQ-83]**
+- POST-EC-19 Author tries to delete their post (even as the sole voter) after anyone else commented on it, official replies included → rejected ("Only the team can remove this idea now."); the author's own comments are deleted with the post. **[decided — Gleb 2026-12-20, extends OQ-30]**
 - POST-EC-18 Auto-submitted draft for a user without a name → the composer opens with the draft and the name field instead of submitting; it submits after the name is entered. **[decided — OQ-84]**
 
 ## Permissions
@@ -54,7 +55,7 @@ Out: voting (VOTE — except triggering the author auto-vote) · comments (COMME
 | Read pending/hidden post | ✗ (404) | author only | author only | ✓ | ✓ | ✓ |
 | Create post | ✗ → sign-in, draft kept | ✓ | ✗ | ✓ | ✓ | ✓ |
 | Edit own post (while editable) | ✗ | author | ✗ | author | author | author |
-| Delete own post (sole voter) | ✗ | author | ✗ | author | author | author |
+| Delete own post (sole voter, no others' comments) | ✗ | author | ✗ | author | author | author |
 | Hide any post (M1.3) | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
 Members act as end users on their own board and get an end-user profile lazily (OQ-17). Moderation is Admin/Owner only (OQ-20). Bans block every write (OQ-29).
 
