@@ -98,7 +98,7 @@ Reasons: audit trail, "time from Planned to Shipped" analytics for Ask your data
 `changelog_entry_posts`: (entry_id, post_id) PK, organization_id.
 
 ### moderation_checks
-id, organization_id, target_type moderation_target, target_id uuid, provider text ('rules' | 'openai' | 'human'), actor_id (FK user, nullable, ON DELETE SET NULL — the moderator for `human` rows), flagged bool, categories jsonb, scores jsonb, decision moderation_decision, error text null, created_at. Index (organization_id, target_type, target_id).
+id, organization_id, target_type moderation_target, target_id uuid, provider text ('rules' | 'openai' | 'human'), actor_id (FK user, nullable, ON DELETE SET NULL — the moderator for `human` rows), flagged bool, categories jsonb, scores jsonb, decision moderation_decision, error text null, content_version text null (the version of the content the check judged: post/comment `updated_at` in epoch ms, or a hash of the name; approved 2026-12-20 for MOD-EC-05), created_at. Index (organization_id, target_type, target_id).
 Polymorphic target (no FK) — acceptable for a log table. For target `profile`, `target_id` = `end_user_profiles.id`. When an author hard-deletes their post (OQ-30), its rows are deleted in the same transaction. Human rows (approve/unhide = `publish`, hide = `hide`) are written from M1.3 (OQ-47, OQ-83).
 
 ### email_deliveries — send ledger (idempotency)
