@@ -192,7 +192,7 @@ Covers M1 specs only; questions for draft stubs (DUP, ASK, IMPORT, GHDRAFT, TRIA
 - Blocks: POST, COMMENT, VOTE.
 
 ### ✅ OQ-30 How is "author deletes own post" stored? (data-model gap)
-- **Decision (2026-12-20):** Hard delete. Allowed only while the author is the sole voter; one transaction deletes the post and cascades the author's vote, subscription and status history, and deletes the post's `moderation_checks` rows (polymorphic target, no FK). The URL then returns 404. No `posts.deleted_at`; data model unchanged.
+- **Decision (2026-12-20):** Hard delete. Allowed only while the author is the sole voter; one transaction deletes the post and cascades the author's vote, subscription and status history, and deletes the post's `moderation_checks` rows (polymorphic target, no FK). The URL then returns 404. No `posts.deleted_at`; data model unchanged. **Addendum (2026-12-20, M1.2 design):** delete also requires that nobody else commented (official replies included), so a cascade never destroys other users' comments (POST-EC-19).
 - Sources: m1-scope §2.3 "Author deletes own post → allowed only while they are the only voter [default]"; data-model `posts` has no `deleted_at` (only comments do); key decision 4 "content uses moderation_state = hidden or deleted_at".
 - Proposed: hard delete (cascade the author's vote, subscriptions, status history) — no other user data is attached since they're the only voter. Alternative: add `posts.deleted_at` (data-model change, ask first).
 
@@ -442,13 +442,13 @@ Covers M1 specs only; questions for draft stubs (DUP, ASK, IMPORT, GHDRAFT, TRIA
 - Blocks: MOD, POST, COMMENT UI.
 
 ### ✅ OQ-84 Display name for magic-link users (gap)
-- **Decision (2026-12-20):** Required once, inline: the first post or comment form shows a required "Your name on the board" field (prefilled from the OAuth name when present), saved to `user.name` (global, every org). Never show the email or its local part. Voting needs no name.
+- **Decision (2026-12-20):** Required once, inline: the first post or comment form shows a required "Your name on the board" field (prefilled from the OAuth name when present), saved to `user.name` (global, every org). Never show the email or its local part. Voting needs no name. **Clarified (2026-12-20, M1.2 design):** the field appears only while `user.name` is empty; OAuth users keep their provider name without a prompt (it is still moderated per org).
 - Sources: Better Auth creates magic-link users with `user.name = ""`; OAuth users get the provider name. Posts and comments show the author's display name.
 - Proposed: required once, inline in the first post/comment form (prefilled from the OAuth name when present), saved to `user.name` (global); never show the email or its local part. Alternatives: optional with an "Anonymous user" fallback; never ask.
 - Blocks: POST, COMMENT, MOD-EC-07.
 
 ### ✅ OQ-85 Display-name moderation: where is the held state stored, and who approves it? (data-model gap, found 2026-12-20)
-- **Decision (2026-12-20):** Per org. New column `end_user_profiles.name_moderation_state` (moderation_state, default `published`). The name text stays global in `user.name`; each org's rules (incl. its blocklist) plus one shared classifier result decide the state per org; a held name shows as "Anonymous user" in that org only. Checks are logged per org with target `profile`. Human approval of names comes with INBOX (M1.3). Data-model change approved. Overrides the planning recommendation for OQ-46 ("global").
+- **Decision (2026-12-20):** Per org. New column `end_user_profiles.name_moderation_state` (moderation_state, default `published`). The name text stays global in `user.name`; each org's rules (incl. its blocklist) plus one shared classifier result decide the state per org; a held name shows as "Anonymous user" in that org only. Checks are logged per org with target `profile`. Human approval of names comes with INBOX (M1.3). Data-model change approved. **Addendum (2026-12-20, M1.2 design):** a profile created lazily in an org (first vote, post or comment) for a user with a non-empty name starts `pending` and the request only enqueues the re-check job; a name saved in a form is checked in the request for the current org. Overrides the planning recommendation for OQ-46 ("global").
 - Sources: MOD covers display names (prd §5, `moderation_target = profile`), but no table has a moderation state for a name; `user.name` is global while moderators are per org (ADR-0009). `moderation_checks.organization_id` is required.
 - Question: global state on `user` (one org's admin would approve a name shown in every org) or per-org state on `end_user_profiles` (each org judges the name separately)?
 - Proposed: see the decision below. Ties to OQ-46.
