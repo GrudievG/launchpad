@@ -14,7 +14,7 @@ export function Card({
   children: ReactNode;
 }) {
   return (
-    <UiCard>
+    <UiCard className="border-border border ring-0">
       {title ? (
         <CardHeader>
           <CardTitle>{title}</CardTitle>
