@@ -24,7 +24,8 @@ test("AUTH-AC-06 + ORG-AC-01/02/04 smoke: sign in, create org, admin, public boa
   await expect(page).toHaveURL(new RegExp(`/admin/${slug}$`));
 
   await page.goto(`/${slug}`);
-  await expect(page.getByText("No ideas yet — be the first")).toBeVisible();
+  await expect(page.getByText("No ideas yet")).toBeVisible();
+  await expect(page.getByText("Powered by Launchpad")).toBeVisible();
 
   await page.goto(`/admin/${slug}`);
   await page.getByRole("button", { name: email }).click();
