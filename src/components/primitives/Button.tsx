@@ -11,6 +11,12 @@ const variantMap = {
 
 const sizeMap = { sm: "sm", md: "default" } as const;
 
+// DESIGN.md §7: sizes 38 / 32, radius md; primary hovers to primary-hover.
+const sizeClass = { sm: "h-8 rounded-md px-3", md: "h-9.5 rounded-md px-4" };
+const variantClass: Partial<Record<keyof typeof variantMap, string>> = {
+  primary: "hover:bg-primary-hover",
+};
+
 export type ButtonProps = {
   variant?: keyof typeof variantMap;
   size?: keyof typeof sizeMap;
@@ -29,6 +35,7 @@ export function Button({
     <UiButton
       variant={variantMap[variant]}
       size={sizeMap[size]}
+      className={`${sizeClass[size]} ${variantClass[variant] ?? ""}`}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...rest}

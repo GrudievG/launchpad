@@ -17,6 +17,7 @@ New decisions: add the next number; never rewrite an accepted ADR — supersede 
 | [ADR-0010](0010-duplicate-detection-with-embeddings-pgvector.md) | Duplicate detection with embeddings + pgvector | Proposed (M2) |
 | [ADR-0011](0011-emails-the-user-is-waiting-for-may-be-sent-in-the-request.md) | Emails the user is waiting for may be sent in the request | Accepted |
 | [ADR-0012](0012-not-found-pages-may-stream-with-http-200.md) | Not-found pages may stream with HTTP 200 | Accepted |
+| [ADR-0013](0013-moderation-classifier-may-run-in-the-request.md) | The moderation classifier may run in the request | Accepted |
 
 ## Settled without separate ADR
 Resend (email), Sentry (errors), Vitest + Playwright (tests), GitHub Actions (CI), pnpm. Deferred: LLM provider, AI budget, Langfuse (M2); file storage — R2 vs others (M3).

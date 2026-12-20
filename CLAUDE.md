@@ -3,6 +3,7 @@
 Public feedback board, roadmap and changelog + admin dashboard. Multi-tenant SaaS, portfolio project.
 Product docs: docs/product/ (prd, m1-scope, data-model, erd, claude-code-kickoff). Decisions: docs/adr/. Feature specs: docs/specs/ (index in README.md).
 Next.js framework guidance: see AGENTS.md (created by Next.js once the app is scaffolded).
+UI work: follow DESIGN.md.
 
 ## Current state
 M1.1 Skeleton is released and live at https://launchpad.grudievg.dev (PRs #2, #3, #4, #6; release PR #5): auth (magic link, GitHub, Google), organizations, CI, per-PR preview and the production deploy workflow. Specs AUTH and ORG are `done`.
@@ -33,6 +34,7 @@ pnpm dev · pnpm lint · pnpm typecheck · pnpm test · pnpm test:e2e · pnpm db
 - External services only through src/server/adapters/.
 - Side effects (email, LLM calls) run in Inngest jobs, inside step.run(), with idempotency keys. Never send email inside a request.
   Exception (ADR-0011): emails the user is actively waiting for (magic link) may be sent in the request through the email adapter. Invites are not an exception.
+  Exception (ADR-0013): the moderation classifier may be called in the request through the moderation adapter with a 2 s timeout; timeout/error → pending + Inngest re-check. Generative LLM calls are not an exception.
 - Env vars only via src/lib/env.ts (zod-validated).
 - Money in integer cents. IDs: uuid v7; URLs use public_id.
 

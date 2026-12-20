@@ -14,12 +14,12 @@ In: canonical role → capability matrix (used by every spec), invite by email w
 Out: org creation (ORG) · end-user bans (INBOX) · demo restrictions beyond "cannot invite" (DEMO) · SSO / SCIM.
 
 ## Role capabilities (canonical)
-From prd §1. Contradictions with m1-scope §2.2/§2.8 are in OQ-20 and OQ-21; the table shows the **proposed** resolution.
+From prd §1. Contradictions with m1-scope §2.2/§2.8 are in OQ-20 (decided 2026-12-20) and OQ-21 (still proposed).
 | Capability | Member | Admin | Owner |
 |---|---|---|---|
 | See inbox incl. pending/hidden | ✓ | ✓ | ✓ |
 | Status, tags, official reply, merge | ✓ | ✓ | ✓ |
-| Hide/approve content, ban end users (OQ-20) | ✗ | ✓ | ✓ |
+| Hide/approve/unhide content, ban end users (OQ-20, decided) | ✗ | ✓ | ✓ |
 | Companies, org settings, moderation settings | ✗ | ✓ | ✓ |
 | Changelog write/publish (OQ-64) | ? | ✓ | ✓ |
 | Invite members (OQ-21) | ✗ | ✓ | ✓ |

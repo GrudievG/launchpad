@@ -8,7 +8,7 @@ export default function OrgSettingsPage({
   params,
 }: PageProps<"/admin/[orgSlug]/settings">) {
   return (
-    <div className="w-full max-w-md">
+    <div className="w-full max-w-160">
       <Card title="Organization settings">
         <Suspense
           fallback={<p className="text-muted-foreground text-sm">Loading…</p>}

@@ -9,7 +9,7 @@ Items tagged **[proposed — OQ-xx]** are not stated in the product docs; see [O
 As a workspace member, I want every post in one list with filters and sorting by votes or revenue, and quick actions (status, tags, reply, merge, hide, ban), so that I can triage feedback quickly and answer once to everyone.
 
 ## Scope
-In: inbox list (all posts incl. pending/hidden), filters (status, tag, company, moderation state), sorts (votes, MRR-weighted, newest), post detail for members (voters with company/MRR, status history, moderation checks), change status with optional public note + history, tags (create, assign, remove), entry points to official reply (COMMENT), merge (MERGE), approve/hide (MOD), ban end user.
+In: inbox list (all posts incl. pending/hidden), filters (status, tag, company, moderation state), sorts (votes, MRR-weighted, newest), post detail for members (voters with company/MRR, status history, moderation checks), change status with optional public note + history, tags (create, assign, remove), entry points to official reply (COMMENT), merge (MERGE), approve / hide / unhide (MOD-AC-07, moved here from M1.2 — OQ-83), mode `approve_all` in settings (MOD-AC-03, OQ-83), approving held display names (MOD-AC-12), ban end user.
 Out: merge logic (MERGE) · moderation decisions (MOD) · emails (NOTIFY) · MRR formula (COMPANY) · roadmap rendering (ROADMAP) · custom statuses, multiple boards.
 
 ## Acceptance criteria
@@ -20,7 +20,7 @@ Out: merge logic (MERGE) · moderation decisions (MOD) · emails (NOTIFY) · MRR
 - INBOX-AC-05 Given the status picker, Then it offers Open, Under review, Planned, In progress, Shipped, Closed — never `merged` (set only by MERGE). **[transition rules — OQ-56]**
 - INBOX-AC-06 Given a member, When they create a tag (name, color) and add/remove it on posts, Then `tags` (unique name per org) and `post_tags` are updated. **[edit/delete tags — OQ-58]**
 - INBOX-AC-07 Given a post detail in the inbox, Then the member sees the voters (name, email, company, plan, MRR; anonymized shown as "Deleted user"), the status history, moderation check results, and the post's comments including pending/hidden ones.
-- INBOX-AC-08 Given an authorized member (OQ-20), When they ban an end user from the post detail, Then `end_user_profiles.banned_at` is set for this org; the user can no longer vote/post/comment in this org (VOTE-EC-05, POST-EC-07, COMMENT-EC-06); existing votes stay. **[unban, pending content — OQ-57]**
+- INBOX-AC-08 Given an Admin/Owner (OQ-20), When they ban an end user from the post detail, Then `end_user_profiles.banned_at` is set for this org; the user can no longer vote/post/comment in this org (VOTE-EC-05, POST-EC-07, COMMENT-EC-06); existing votes stay. **[unban, pending content — OQ-57]**
 - INBOX-AC-09 Given admin pages, Then they are `noindex` and require `requireMember` on every request.
 
 ## Edge cases
@@ -34,7 +34,7 @@ Out: merge logic (MERGE) · moderation decisions (MOD) · emails (NOTIFY) · MRR
 - INBOX-EC-08 Tag or post id from another org → rejected (composite FKs / tenant helpers).
 - INBOX-EC-09 Banning a workspace member or yourself → **[OQ-57]**
 - INBOX-EC-10 Status set to Closed/Shipped → voting disabled on that post (VOTE-EC-04); Shipped counts for the roadmap's 90-day window from `status_changed_at`.
-- INBOX-EC-11 Large inbox → **[pagination — OQ-31]**
+- INBOX-EC-11 Large inbox → cursor pagination, 20 per page, "Load more" (same as the board). **[decided — OQ-31]**
 - INBOX-EC-12 Demo session → all triage actions allowed; emails not sent (DEMO).
 
 ## Permissions
@@ -43,7 +43,7 @@ Out: merge logic (MERGE) · moderation decisions (MOD) · emails (NOTIFY) · MRR
 | View inbox, filters, sorts, voters | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ |
 | Change status, tags, official reply, merge | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ |
 | Create tags | ✗ | ✗ | ✗ | ✓ | ✓ | ✓ |
-| Hide / approve, ban / unban | ✗ | ✗ | ✗ | OQ-20 | ✓ | ✓ |
+| Hide / approve / unhide, ban / unban | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ |
 
 ## Data
 - Write: `posts.status`, `posts.status_changed_at`, `post_status_changes`, `tags`, `post_tags`, `end_user_profiles.banned_at`.

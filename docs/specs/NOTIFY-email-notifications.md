@@ -14,7 +14,7 @@ Out: digests (out of M1) · magic-link email (AUTH, in request per ADR-0011) and
 
 ## Acceptance criteria
 - NOTIFY-AC-01 Given a post's status changes (INBOX/CHANGELOG), Then a job waits ~5 minutes, reads the latest status, and if it differs from `posts.last_notified_status` sends one email per subscriber (author, voters, commenters via `post_subscriptions`) with the new status and the public note, then sets `last_notified_status`.
-- NOTIFY-AC-02 Given an official reply is published, Then each subscriber of the post gets one email with the reply text.
+- NOTIFY-AC-02 Given an official reply is published, Then each subscriber of the post gets one email with the reply text. Official replies created before NOTIFY ships (M1.2–M1.3) are never emailed (no backfill); M1.4 also changes the members' checkbox copy to "Post as official reply (pinned, emails subscribers)". **[decided — OQ-86]**
 - NOTIFY-AC-03 Given a changelog entry is published, Then each voter of any linked post gets exactly one email for that entry.
 - NOTIFY-AC-04 Given any email, Then it is sent only from an Inngest function inside `step.run()`, never in the request; before sending, an `email_deliveries` row with `unique (user_id, event_key)` is claimed, so retries never double-send; status moves queued → sent/failed with the provider message id.
 - NOTIFY-AC-05 Given any notification email, Then it includes a one-click unsubscribe link and `List-Unsubscribe` / `List-Unsubscribe-Post` headers; the link works without login using a signed token. **[what it unsubscribes from — OQ-69]**

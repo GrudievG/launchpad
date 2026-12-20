@@ -38,18 +38,33 @@ async function PublicBoard({
 
   return (
     <>
-      <header className="flex items-center justify-between gap-4 border-b px-6 py-3">
-        <span className="font-semibold">{org.name}</span>
-        {/* The session is request data; the board renders without it. */}
-        <Suspense fallback={null}>
-          <SignInLink orgSlug={org.slug} />
-        </Suspense>
+      <header className="border-b">
+        <div className="mx-auto flex h-14 w-full max-w-240 items-center justify-between gap-4 px-6">
+          <span className="flex items-center gap-2.5 font-semibold">
+            <span
+              aria-hidden="true"
+              className="bg-inverse text-inverse-foreground flex size-7 items-center justify-center rounded-md text-sm"
+            >
+              {org.name.charAt(0).toUpperCase()}
+            </span>
+            {org.name}
+          </span>
+          {/* The session is request data; the board renders without it. */}
+          <Suspense fallback={null}>
+            <SignInLink orgSlug={org.slug} />
+          </Suspense>
+        </div>
       </header>
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-6">
-        <h1 className="text-2xl font-semibold tracking-tight">{board.name}</h1>
-        <p className="text-muted-foreground rounded-lg border border-dashed p-8 text-center text-sm">
-          No ideas yet — be the first
-        </p>
+      <main className="mx-auto flex w-full max-w-240 flex-1 flex-col gap-6 px-6 py-8">
+        <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.02em]">
+          {board.name}
+        </h1>
+        <div className="border-border rounded-xl border border-dashed p-10 text-center">
+          <p className="font-semibold">No ideas yet</p>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Be the first to tell {org.name} what to build.
+          </p>
+        </div>
       </main>
     </>
   );
@@ -62,7 +77,7 @@ async function SignInLink({ orgSlug }: { orgSlug: string }) {
   return (
     <Link
       href={`/login?returnTo=/${orgSlug}`}
-      className="text-primary text-sm font-medium underline-offset-4 hover:underline"
+      className="text-link text-sm font-medium underline-offset-4 hover:underline"
     >
       Sign in
     </Link>
