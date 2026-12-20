@@ -44,6 +44,7 @@ erDiagram
 
   %% ---------- Logs ----------
   ORGANIZATION ||--o{ MODERATION_CHECK : logs
+  USER |o--o{ MODERATION_CHECK : "moderates (human)"
   ORGANIZATION ||--o{ EMAIL_DELIVERY : logs
   USER |o--o{ EMAIL_DELIVERY : receives
 
@@ -106,6 +107,7 @@ erDiagram
     enum company_link_source "domain | manual"
     timestamptz banned_at
     bool email_notifications
+    enum name_moderation_state "published | pending | hidden"
   }
   COMPANY {
     uuid id PK
@@ -163,6 +165,7 @@ erDiagram
     bool is_official
     enum moderation_state
     timestamptz deleted_at
+    text idempotency_key "unique with author_id"
   }
   POST_SUBSCRIPTION {
     uuid post_id PK, FK
@@ -211,11 +214,12 @@ erDiagram
     uuid organization_id FK
     enum target_type "post | comment | profile"
     uuid target_id "polymorphic, no FK"
-    text provider "rules | openai"
+    text provider "rules | openai | human"
+    uuid actor_id FK "nullable: moderator"
     bool flagged
     jsonb categories
     jsonb scores
-    enum decision "publish | hold | error"
+    enum decision "publish | hold | error | hide"
     timestamptz created_at
   }
   EMAIL_DELIVERY {

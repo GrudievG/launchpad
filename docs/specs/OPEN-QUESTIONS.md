@@ -61,50 +61,59 @@ Covers M1 specs only; questions for draft stubs (DUP, ASK, IMPORT, GHDRAFT, TRIA
 
 ## VOTE
 
-### OQ-09 Vote clicked while signed out: auto-apply after sign-in?
+### ✅ OQ-09 Vote clicked while signed out: auto-apply after sign-in?
+- **Decision (2026-12-20):** No auto-apply. A signed-out vote click sends the visitor to sign-in and back to the same page (AUTH-AC-06); they click vote again. No stored vote intent and no "Vote added" toast. Differs from the planning recommendation (sessionStorage auto-apply, which would also have lost the vote when the magic link opens a new tab).
 - Sources: m1-scope §2.3 (only the post draft is auto-submitted after sign-in); prd §4 "all actions require an identified end user".
 - Proposed: yes — remember the intended vote (post id) and apply it after return, like the draft. Alternative: just return to the page.
 - Blocks: VOTE-AC-10.
 
-### OQ-10 Unvote on Closed / Shipped / merged posts
+### ✅ OQ-10 Unvote on Closed / Shipped / merged posts
+- **Decision (2026-12-20):** Blocked. On Closed, Shipped and merged posts nobody can vote or unvote; counts freeze at the final state.
 - Sources: m1-scope §2.4 "Voting disabled on Closed, Shipped and merged posts [default]".
 - Question: does "voting disabled" also block removing a vote?
 - Proposed: block both (counts freeze at the final state; merged posts have no own votes anyway after MERGE).
 - Blocks: VOTE-EC-04.
 
-### OQ-11 Can banned users unvote?
+### ✅ OQ-11 Can banned users unvote?
+- **Decision (2026-12-20):** No. Banned users cannot vote or unvote (consistent with OQ-29); their existing votes stay and count.
 - Sources: m1-scope §2.4 "Banned end users cannot vote; existing votes stay [default]".
 - Proposed: no — banned users cannot change votes at all.
 - Blocks: VOTE-EC-05.
 
-### OQ-12 Author unvotes own post: subscription?
+### ✅ OQ-12 Author unvotes own post: subscription?
+- **Decision (2026-12-20):** The author may unvote their own post and stays subscribed (authorship counts like commenting for the VOTE-AC-06 rule).
 - Sources: prd §7 / kickoff "unvote removes the subscription unless the user commented"; subscribers include the author.
 - Question: does the author lose their subscription when they unvote their own post? Can the author unvote at all?
 - Proposed: author may unvote; author stays subscribed (authorship counts like commenting).
 - Blocks: VOTE-AC-06, NOTIFY.
 
-### OQ-13 `recount` schedule
+### ✅ OQ-13 `recount` schedule
+- **Decision (2026-12-20):** `recount` is a CLI script (per org, idempotent) in M1.2; the nightly Inngest cron is added in M1.4 next to the demo reset.
 - Sources: data-model key decision 2 "runs nightly or on demand"; m1-scope §2.4 "needs a repair script".
 - Proposed: CLI script + nightly Inngest cron (same cron window as the demo reset, after it).
 - Blocks: VOTE-AC-11.
 
-### OQ-14 Vote rate limit value and Redis-down behaviour
+### ✅ OQ-14 Vote rate limit value and Redis-down behaviour
+- **Decision (2026-12-20):** 30 vote + unvote actions per user per minute. If Redis is down the vote action fails open: the limiter's error (incl. its 2 s timeout) is caught, sent to Sentry and the vote goes through; the `(post_id, user_id)` unique constraint keeps counts exact. Auth stays fail-closed (ADR-0006).
 - Sources: m1-scope §2.4 "e.g. 30/min"; ADR-0006 defines fail-open for reads, fail-closed for auth only — votes are writes, not covered.
 - Proposed: 30 vote+unvote actions per user per minute; fail open for votes (low risk, unique constraint protects integrity).
 - Blocks: VOTE-EC-06; same question applies to posting/commenting (POST, COMMENT).
 
-### OQ-15 Author toggling vote on own pending post
+### ✅ OQ-15 Author toggling vote on own pending post
+- **Decision (2026-12-20):** Nobody votes on pending or hidden posts (author and members included); the author's auto-vote exists from creation.
 - Sources: m1-scope §2.3 (pending → 404 for others, author sees "Under review"); §2.4 silent.
 - Proposed: no voting on non-published posts by anyone; the author's auto-vote just exists.
 - Blocks: VOTE-EC-07.
 
-### OQ-16 Re-subscribe after unsubscribe link
+### ✅ OQ-16 Re-subscribe after unsubscribe link
+- **Decision (2026-12-20):** Yes. A new explicit action (vote, comment) re-subscribes the user after an unsubscribe; the per-org "none" preference still wins (NOTIFY, M1.4).
 - Sources: data-model `post_subscriptions` "added when a user creates, votes on or comments on a post; removed on unsubscribe".
 - Question: a user unsubscribed from a post via email and later votes/comments again — subscribe again?
 - Proposed: yes for a new explicit action (vote after unvote, new comment) — it's a fresh signal; the per-org "none" preference still wins.
 - Blocks: VOTE-EC-10, COMMENT, NOTIFY.
 
-### OQ-17 Can workspace members vote/post/comment on their own org's board?
+### ✅ OQ-17 Can workspace members vote/post/comment on their own org's board?
+- **Decision (2026-12-20):** Yes. Owners, Admins and Members may post, vote and comment as end users on their own org's board; an `end_user_profiles` row is created lazily for them; their votes count normally (no company auto-link exception).
 - Sources: prd §1 (end users post/vote/comment; members triage); data-model `end_user_profiles` "created lazily on first action" (doesn't exclude members); m1-scope §2.5 "official reply (members only)".
 - Question: may an Owner/Admin/Member act as an end user on their own board? If yes, an `end_user_profiles` row is created for them — do their votes count and get MRR weight?
 - Proposed: yes, they can vote like any end user (common in feedback tools, and needed for "post on behalf of a customer" later); profile created lazily; no company auto-link exception.
@@ -118,12 +127,14 @@ Covers M1 specs only; questions for draft stubs (DUP, ASK, IMPORT, GHDRAFT, TRIA
 - Proposed: per (user, org) on `end_user_profiles`; members who subscribe to posts get a profile lazily (ties to OQ-17).
 - Blocks: NOTIFY.
 
-### OQ-19 "Under review" means two different things (naming collision)
+### ✅ OQ-19 "Under review" means two different things (naming collision)
+- **Decision (2026-12-20):** The moderation states are labelled "Awaiting approval" (pending) and "Hidden"; "Under review" stays a post status only (DESIGN.md §8).
 - Sources: m1-scope §1 status `Under review` (post_status `under_review`); m1-scope §2.3 and prd §5 "author sees 'Under review'" for moderation `pending`.
 - Proposed: label the moderation state "Awaiting approval" (or "Pending moderation") in the UI.
 - Blocks: POST, MOD, INBOX.
 
-### OQ-20 Who can hide posts and ban users: Member or Admin? (contradiction)
+### ✅ OQ-20 Who can hide posts and ban users: Member or Admin? (contradiction)
+- **Decision (2026-12-20):** Member = status, official replies, merge, tags. Admin/Owner additionally approve, hide, unhide, ban and change moderation settings. Members can see all held content. (The moderation actions themselves ship in M1.3, OQ-83.)
 - Sources: prd §1 "Admin (settings, moderation, all content), Member (triage: status, replies, merge, tags)"; m1-scope §2.8 lists hide and ban among inbox actions for "Members" without role restriction.
 - Proposed: Member = status, replies, merge, tags; Admin/Owner additionally hide, approve, ban (moderation).
 - Blocks: INBOX, MOD, MERGE permissions.
@@ -174,85 +185,105 @@ Covers M1 specs only; questions for draft stubs (DUP, ASK, IMPORT, GHDRAFT, TRIA
 
 ## POST
 
-### OQ-29 Does a ban block posting and commenting? (gap)
+### ✅ OQ-29 Does a ban block posting and commenting? (gap)
+- **Decision (2026-12-20):** A per-org ban blocks posting, commenting, voting, unvoting, editing and deleting own content in that org; reading stays allowed; existing content and votes stay. Enforced in M1.2; the ban UI ships in M1.3 (until then bans exist only in data).
 - Sources: m1-scope §2.4 bans block voting only; §2.8 "ban user"; §2.11 banned get no emails.
 - Proposed: a per-org ban blocks posting, commenting, voting, editing and deleting own content in that org.
 - Blocks: POST, COMMENT, VOTE.
 
-### OQ-30 How is "author deletes own post" stored? (data-model gap)
+### ✅ OQ-30 How is "author deletes own post" stored? (data-model gap)
+- **Decision (2026-12-20):** Hard delete. Allowed only while the author is the sole voter; one transaction deletes the post and cascades the author's vote, subscription and status history, and deletes the post's `moderation_checks` rows (polymorphic target, no FK). The URL then returns 404. No `posts.deleted_at`; data model unchanged.
 - Sources: m1-scope §2.3 "Author deletes own post → allowed only while they are the only voter [default]"; data-model `posts` has no `deleted_at` (only comments do); key decision 4 "content uses moderation_state = hidden or deleted_at".
 - Proposed: hard delete (cascade the author's vote, subscriptions, status history) — no other user data is attached since they're the only voter. Alternative: add `posts.deleted_at` (data-model change, ask first).
 
-### OQ-31 Board default sort, default status filter, tie-break, pagination
+### ✅ OQ-31 Board default sort, default status filter, tie-break, pagination
+- **Decision (2026-12-20):** Default sort Top; default status filter "All except Closed" (Shipped visible); tie-break `created_at` desc, then `id` desc; cursor pagination, 20 per page, "Load more". The inbox reuses the same pagination.
 - Sources: m1-scope §2.3 "Top (votes) / New [default]"; no default view, page size or pagination style.
 - Proposed: default Top; default filter = all except Closed (Shipped visible); tie-break `created_at` desc then id; cursor pagination, 20 per page. Same pagination for the inbox.
 
-### OQ-32 Is the post body required? Minimum lengths?
+### ✅ OQ-32 Is the post body required? Minimum lengths?
+- **Decision (2026-12-20):** Body optional (max 5,000 chars); title 3–120 chars after trim.
 - Proposed: body optional; title min 3 chars after trim.
 
-### OQ-33 Are public status-change notes shown on the post page?
+### ✅ OQ-33 Are public status-change notes shown on the post page?
+- **Decision (2026-12-20):** Yes, as a small status timeline on the post page, built in M1.3 with INBOX (no status changes exist in M1.2). Deferred in POST-AC-06.
 - Sources: m1-scope §2.8 "change status (with optional public note)"; data-model `post_status_changes.note (public)`.
 - Proposed: yes, as a small status timeline on the post page.
 
-### OQ-34 Rate limit values for posting and commenting
+### ✅ OQ-34 Rate limit values for posting and commenting
+- **Decision (2026-12-20):** Posts 5 per hour per user; comments 20 per 10 minutes per user. Fail open when Redis is down (same handling as OQ-14; moderation still runs). The draft / comment text is kept when the limit is hit.
 - Sources: m1-scope §3 "Rate limits: auth, posting, voting, commenting" (only voting has an example).
 - Proposed: posts 5/hour/user, comments 20/10 min/user; fail open if Redis is down (OQ-14).
 
-### OQ-35 Draft when the magic link is opened in another browser (not in docs)
+### ✅ OQ-35 Draft when the magic link is opened in another browser (not in docs)
+- **Decision (2026-12-20):** A draft is submitted only in the browser that holds it, once that browser is signed in (POST-EC-09 as written). No server-side drafts.
 - Proposed: draft is only submitted in the browser that holds it, once that browser is signed in.
 
 ## COMMENT
 
-### OQ-36 Comment format and max length
+### ✅ OQ-36 Comment format and max length
+- **Decision (2026-12-20):** Markdown with the same sanitizer as posts; max 2,000 chars (non-empty after trim).
 - Proposed: Markdown (same sanitizer as posts), max 2,000 chars.
 
-### OQ-37 Comments on Closed/Shipped posts; author commenting on own pending post
+### ✅ OQ-37 Comments on Closed/Shipped posts; author commenting on own pending post
+- **Decision (2026-12-20):** Comments stay open on Closed and Shipped posts for everyone (Gleb chose this over a Closed/Shipped lock, which would add a role × status rule to create/edit/delete). On a held (pending or hidden) post nobody comments, members included; the author sees "Comments open once the post is approved." Merged posts stay locked (COMMENT-EC-03). Differs from the planning recommendation on held posts (members only).
 - Sources: m1-scope §2.5 disables comments only on merged posts.
 - Proposed: allowed on Closed/Shipped; on a pending post only members (not the author) can comment.
 
-### OQ-38 Official replies: how many pinned, moderated, who edits?
+### ✅ OQ-38 Official replies: how many pinned, moderated, who edits?
+- **Decision (2026-12-20):** Several official replies allowed, all pinned above other comments, oldest first. They skip the classifier: one `rules` check row is logged with decision `publish`. Any workspace member can edit or delete an official reply; edits send no email.
 - Sources: m1-scope §1, §2.5 "official admin reply is pinned on top" (singular).
 - Proposed: several allowed, all pinned in order, newest official last; official replies skip the classifier (members are trusted) but are logged; any member can edit/delete official replies; edits send no new email.
 
-### OQ-39 Comment double-submit protection (data-model gap)
+### ✅ OQ-39 Comment double-submit protection (data-model gap)
+- **Decision (2026-12-20):** Add `comments.idempotency_key` (text, nullable) + unique `(author_id, idempotency_key)`, the same pattern and code path as posts. Data-model change approved.
 - Sources: posts have `idempotency_key`; comments don't.
 - Proposed: client-side disable + client-generated id used as the comment's UUID v7 (insert `ON CONFLICT DO NOTHING`) — no new column.
 
-### OQ-40 What does `comment_count` count?
+### ✅ OQ-40 What does `comment_count` count?
+- **Decision (2026-12-20):** `comment_count` = published, non-deleted comments; updated in the same transaction on publish (incl. a clean re-check), hide, unhide (M1.3) and delete.
 - Proposed: published, non-deleted comments only; updated on publish/hide/delete transitions.
 
 ## MOD
 
-### OQ-41 Moderation API call inside the request vs. "LLM calls only in Inngest jobs" (contradiction)
+### ✅ OQ-41 Moderation API call inside the request vs. "LLM calls only in Inngest jobs" (contradiction)
+- **Decision (2026-12-20):** In the request with a 2 s timeout, so clean content publishes instantly; timeout or error → `pending` + an Inngest re-check job. Recorded as an exception in CLAUDE.md and ADR-0013 (a moderation classifier is not a generative LLM call).
 - Sources: CLAUDE.md "Side effects (email, LLM calls) run in Inngest jobs"; m1-scope §2.7 "Moderation API timeout mid-request → post stored as pending, job retries" (implies an in-request call); prd §5.
 - Proposed: in-request call to the moderation endpoint with a short timeout (e.g. 2 s) so clean posts publish instantly; on timeout/error → pending + job. Record as an explicit exception in CLAUDE.md (the moderation endpoint is not a generative LLM call). Alternative: always pending first, job publishes within seconds (worse UX).
 - Blocks: MOD, POST, COMMENT.
 
-### OQ-42 Mode "approve every post": comments and display names too?
+### ✅ OQ-42 Mode "approve every post": comments and display names too?
+- **Decision (2026-12-20):** Posts only. In `approve_all` mode comments and display names follow the `auto` rules. (The mode itself is hidden until M1.3, OQ-83.)
 - Sources: prd §5 "approve every post"; data-model `approve_all`.
 - Proposed: posts only; comments and display names follow `auto` rules.
 
-### OQ-43 What runs in mode "off"?
+### ✅ OQ-43 What runs in mode "off"?
+- **Decision (2026-12-20):** Mode `off`: no classifier, no blocklist, no link rule; length validation and rate limits still apply; nothing is logged to `moderation_checks`; content is published immediately.
 - Proposed: no classifier, no blocklist, no link rule; validation (length) and rate limits still apply; nothing logged to `moderation_checks`.
 
-### OQ-44 Definitions: "new account", "link", blocklist matching
+### ✅ OQ-44 Definitions: "new account", "link", blocklist matching
+- **Decision (2026-12-20):** New account = `user.created_at` less than 24 h ago; link = any URL or bare-domain pattern in the title or body; blocklist = case-insensitive whole-word match.
 - Sources: prd §5 "new-account-with-links → review", "per-org blocklist".
 - Proposed: new = `user.created_at` < 24 h; link = any URL or bare domain pattern in title/body; blocklist = case-insensitive whole-word match.
 
-### OQ-45 Retry policy and auto-publish after successful re-check
+### ✅ OQ-45 Retry policy and auto-publish after successful re-check
+- **Decision (2026-12-20):** The re-check job retries 5 times with exponential backoff up to about 1 h; a clean result publishes automatically in `auto` mode; results for a stale version are ignored; after 5 failures the content stays `pending` for a human (approval ships in M1.3).
 - Sources: m1-scope §2.7 "after N failures it stays pending"; ADR-0007.
 - Proposed: 5 attempts, exponential backoff up to ~1 h; a clean re-check publishes automatically in `auto` mode; results for stale versions are ignored.
 
-### OQ-46 Display-name moderation
+### ✅ OQ-46 Display-name moderation
+- **Decision (2026-12-20):** Per org (OQ-85). A name is checked when it is set or changed (one classifier call, then each org's rules for every profile the user has) and when a profile is created in a new org. While held in an org it shows as "Anonymous user" there; posts and comments are moderated separately. Name editing outside the first-post/comment field is not in M1.2.
 - Sources: prd §5 "display names"; data-model `moderation_target = profile`. No display-name editing feature in M1 docs; names come from OAuth/`user.name`.
 - Question: when are names checked (sign-up? first action in an org?), are they per org or global, and what is shown while a name is held?
 - Proposed: check `user.name` on first action in each org and on change; while held, show "Anonymous user" in that org. Name editing UI: not in M1 unless decided.
 
-### OQ-47 Unhide and audit of human moderation decisions
+### ✅ OQ-47 Unhide and audit of human moderation decisions
+- **Decision (2026-12-20):** Unhide is allowed (hidden → published). Human approve / hide / unhide are logged in `moderation_checks` with provider `human` and a new nullable `actor_id` (FK user, ON DELETE SET NULL); `moderation_decision` gains `hide` (approve and unhide = `publish`, hide = `hide`). Data-model change approved. Per OQ-83 the human actions themselves are built in M1.3; the schema can land with the M1.2 migration.
 - Sources: `moderation_checks.provider` is 'rules' | 'openai' only; no record of who approved/hid.
 - Proposed: allow unhide (→ published); log human decisions as `moderation_checks` rows with provider `human` and decision publish/hold (needs enum/text change — data-model change, ask first).
 
-### OQ-48 Notify authors about held/approved content?
+### ✅ OQ-48 Notify authors about held/approved content?
+- **Decision (2026-12-20):** No author emails about held or approved content in M1; the "Awaiting approval" banner on their own post is enough.
 - Proposed: no email in M1; the "under review" label is enough.
 
 ## COMPANY
@@ -386,7 +417,8 @@ Covers M1 specs only; questions for draft stubs (DUP, ASK, IMPORT, GHDRAFT, TRIA
 - Question: are the specs allowed to treat it as authoritative? Several OQs above (OQ-30, OQ-39, OQ-47, OQ-77) propose data-model changes.
 - Proposed: confirm the data model (with any accepted changes) before M1.2 schema work.
 
-### OQ-81 Reserved slugs for Next.js metadata routes
+### ✅ OQ-81 Reserved slugs for Next.js metadata routes
+- **Decision (2026-12-20):** Reserve `icon`, `apple-icon`, `opengraph-image` and `twitter-image` (added to the ORG-EC-01 list); the ORG-AC-11 test also lists root-level metadata files of those conventions (extension and numeric suffix stripped). Checked at runtime (Next 16): static `src/app/icon.svg` / `apple-icon.png` are served with their extension (`/icon.svg?…`), so they don't clash; generated `icon.tsx` etc. would be served at `/icon`. The reservation covers those, and the test also flags static files so swapping one for a generated file can't slip through. DESIGN.md §9 stays as written.
 - Sources: ORG-EC-01 / ORG-AC-11 (the reserved list covers top-level route *folders*); Next.js metadata file conventions serve some routes from *files* at the root of `src/app`.
 - Question: should extensionless metadata routes be reserved as org slugs?
 - Facts: slugs match `^[a-z0-9]+(-[a-z0-9]+)*$`, so routes with a dot (`favicon.ico`, `robots.txt`, `sitemap.xml`, `manifest.webmanifest`) can never clash. The risk is a generated `icon.tsx`, `apple-icon.tsx`, `opengraph-image.tsx` or `twitter-image.tsx` at the app root: Next.js serves those at `/icon`, `/apple-icon`, `/opengraph-image`, `/twitter-image`, and an org with that slug would lose its board.
@@ -400,3 +432,36 @@ Covers M1 specs only; questions for draft stubs (DUP, ASK, IMPORT, GHDRAFT, TRIA
 - Proposed: turn encryption on with the default secret before any feature calls provider APIs (GitHub import/drafts, M2+), or earlier when hardening for a public launch. Existing plaintext rows are replaced on the next sign-in.
 - Blocks: GHDRAFT / IMPORT (M2+).
 
+
+## M1.2 additions (2026-12-20)
+
+### ✅ OQ-83 Where do moderators approve / hide in M1.2? (gap)
+- **Decision (2026-12-20):** No moderation UI in M1.2. Approve / hide / unhide (MOD-AC-07, backend and UI, incl. the OQ-47 audit rows) move to M1.3 with INBOX. In M1.2 content is only held (`pending`) and auto-published by a clean re-check (`auto` mode). Mode `approve_all` stays in the DB enum but is hidden from the settings UI and rejected by the settings action until M1.3 (the Moderation card shows Automatic / Off only). Differs from the planning recommendation.
+- Sources: MOD-AC-07 (approve/hide), MOD scope "moderation queue list UI (INBOX)"; INBOX ships in M1.3. In mode `approve_all` every post would be stuck until M1.3.
+- Proposed: workspace members get an "Awaiting approval" option in the public board's status filter (members only) listing pending/hidden posts; the post page shows Approve / Hide / Unhide for Admin/Owner on the post and on each comment; the full queue stays in INBOX (M1.3). Alternative: no moderation UI in M1.2 and `approve_all` disabled until M1.3.
+- Blocks: MOD, POST, COMMENT UI.
+
+### ✅ OQ-84 Display name for magic-link users (gap)
+- **Decision (2026-12-20):** Required once, inline: the first post or comment form shows a required "Your name on the board" field (prefilled from the OAuth name when present), saved to `user.name` (global, every org). Never show the email or its local part. Voting needs no name.
+- Sources: Better Auth creates magic-link users with `user.name = ""`; OAuth users get the provider name. Posts and comments show the author's display name.
+- Proposed: required once, inline in the first post/comment form (prefilled from the OAuth name when present), saved to `user.name` (global); never show the email or its local part. Alternatives: optional with an "Anonymous user" fallback; never ask.
+- Blocks: POST, COMMENT, MOD-EC-07.
+
+### ✅ OQ-85 Display-name moderation: where is the held state stored, and who approves it? (data-model gap, found 2026-12-20)
+- **Decision (2026-12-20):** Per org. New column `end_user_profiles.name_moderation_state` (moderation_state, default `published`). The name text stays global in `user.name`; each org's rules (incl. its blocklist) plus one shared classifier result decide the state per org; a held name shows as "Anonymous user" in that org only. Checks are logged per org with target `profile`. Human approval of names comes with INBOX (M1.3). Data-model change approved. Overrides the planning recommendation for OQ-46 ("global").
+- Sources: MOD covers display names (prd §5, `moderation_target = profile`), but no table has a moderation state for a name; `user.name` is global while moderators are per org (ADR-0009). `moderation_checks.organization_id` is required.
+- Question: global state on `user` (one org's admin would approve a name shown in every org) or per-org state on `end_user_profiles` (each org judges the name separately)?
+- Proposed: see the decision below. Ties to OQ-46.
+- Blocks: MOD-EC-07, data model.
+
+### ✅ OQ-86 Official reply email in M1.2 (found 2026-12-20)
+- **Decision (2026-12-20):** No official-reply email in M1.2; NOTIFY adds it in M1.4 with no backfill for earlier replies. Until then the members' checkbox reads "Post as official reply (pinned)"; M1.4 changes it to "… pinned, emails subscribers".
+- Sources: COMMENT-AC-03 triggers NOTIFY-AC-02; NOTIFY is M1.4. The UI spec's checkbox says "pinned, emails subscribers".
+- Question: what does an official reply do about email in M1.2, and what does the checkbox say?
+- Blocks: COMMENT-AC-03, UI spec.
+
+### ✅ UI-01 Expanded composer layout (design)
+- **Decision (2026-12-20):** The screen version (composer-states.png): visible "Title" and "Details" labels, a counter and error per field. Motion unchanged (DESIGN.md §6).
+- Sources: `docs/design/m1.2/composer-states.png` shows labelled "Title" and "Details" fields with a counter each; the design-system preview keeps the title input unlabelled with one combined counter.
+- Proposed: the screen version (visible labels, per-field counters and errors). Motion is the same either way.
+- Blocks: composer (POST UI).

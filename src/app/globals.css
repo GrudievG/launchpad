@@ -4,117 +4,165 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Launchpad design tokens (DESIGN.md §3) — source: docs/design/tokens.json via
+   docs/design/theme.css. Change values there and here together. */
+:root {
+  --radius: 0.625rem; /* 10px; sm 6 · md 10 · lg 12 · xl 16 */
+  --background: #ffffff;
+  --foreground: #0e1512;
+  --subtle: #f6f8f7;
+  --muted: #eff2f0;
+  --muted-foreground: #5c6863;
+  --border: #e2e7e4;
+  --input: #c3cbc7;
+  --card: #ffffff;
+  --primary: #1e6b4f;
+  --primary-hover: #17573f;
+  --primary-foreground: #ffffff;
+  --ring: #1e6b4f;
+  --brand-soft: #e6f2ec;
+  --brand-soft-foreground: #17573f;
+  --link: #17573f;
+  --inverse: #0e1512;
+  --inverse-foreground: #ffffff;
+  --destructive: #b42318;
+  --destructive-soft: #fdecea;
+  --warning: #86560f;
+  --warning-soft: #fbf1da;
+  --warning-border: #f2d08a;
+  --status-open: #eef1ef;
+  --status-open-foreground: #3f4a45;
+  --status-under-review: #e4f0f1;
+  --status-under-review-foreground: #1f5c66;
+  --status-planned: #e5ecf7;
+  --status-planned-foreground: #244a85;
+  --status-in-progress: #eee9f6;
+  --status-in-progress-foreground: #55358f;
+  --status-shipped: #e3f1e8;
+  --status-shipped-foreground: #1e6b4f;
+  --status-closed: #ffffff;
+  --status-closed-foreground: #5c6863;
+  /* shadcn aliases */
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--muted);
+  --accent-foreground: var(--foreground);
+  --elevation-xs: 0 1px 2px rgba(14, 21, 18, 0.05);
+  --elevation-sm: 0 2px 8px -2px rgba(14, 21, 18, 0.08);
+  --elevation-md: 0 12px 32px -12px rgba(14, 21, 18, 0.18);
+  --elevation-lg: 0 24px 48px -16px rgba(14, 21, 18, 0.22);
+  --dur-instant: 80ms;
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+}
+
+/* Dark theme: defined now, shipped later (M1 ships light only, DESIGN.md §3). */
+.dark {
+  --background: #0c110f;
+  --foreground: #e7edea;
+  --subtle: #131917;
+  --muted: #1a211e;
+  --muted-foreground: #97a39e;
+  --border: #27302c;
+  --input: #3e4a45;
+  --card: #131917;
+  --primary: #4cc08e;
+  --primary-hover: #6fd3a8;
+  --primary-foreground: #0c110f;
+  --ring: #4cc08e;
+  --brand-soft: #15302a;
+  --brand-soft-foreground: #8fe0bc;
+  --link: #6fd3a8;
+  --inverse: #e7edea;
+  --inverse-foreground: #0c110f;
+  --destructive: #f97066;
+  --destructive-soft: #3a1714;
+  --warning: #efc97a;
+  --warning-soft: #3a2e12;
+  --warning-border: #6b5420;
+  --status-open: #222a27;
+  --status-open-foreground: #c9d2ce;
+  --status-under-review: #153a3e;
+  --status-under-review-foreground: #8fd3db;
+  --status-planned: #1f3a5f;
+  --status-planned-foreground: #9cc1f0;
+  --status-in-progress: #2f2647;
+  --status-in-progress-foreground: #c4b2f2;
+  --status-shipped: #1b3a22;
+  --status-shipped-foreground: #9ad8a2;
+  --status-closed: #131917;
+  --status-closed-foreground: #97a39e;
+  --elevation-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --elevation-sm: 0 2px 8px -2px rgba(0, 0, 0, 0.5);
+  --elevation-md: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+  --elevation-lg: 0 24px 48px -16px rgba(0, 0, 0, 0.7);
+}
+
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-instrument-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
+
+  /* Fixed radius scale (overrides shadcn's calc-based one, DESIGN.md §5) */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-subtle: var(--subtle);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-}
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-soft-foreground: var(--brand-soft-foreground);
+  --color-link: var(--link);
+  --color-inverse: var(--inverse);
+  --color-inverse-foreground: var(--inverse-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-border: var(--warning-border);
+  --color-status-open: var(--status-open);
+  --color-status-open-foreground: var(--status-open-foreground);
+  --color-status-under-review: var(--status-under-review);
+  --color-status-under-review-foreground: var(--status-under-review-foreground);
+  --color-status-planned: var(--status-planned);
+  --color-status-planned-foreground: var(--status-planned-foreground);
+  --color-status-in-progress: var(--status-in-progress);
+  --color-status-in-progress-foreground: var(--status-in-progress-foreground);
+  --color-status-shipped: var(--status-shipped);
+  --color-status-shipped-foreground: var(--status-shipped-foreground);
+  --color-status-closed: var(--status-closed);
+  --color-status-closed-foreground: var(--status-closed-foreground);
 
-:root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
+  --shadow-xs: var(--elevation-xs);
+  --shadow-sm: var(--elevation-sm);
+  --shadow-md: var(--elevation-md);
+  --shadow-lg: var(--elevation-lg);
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.8, 0.64, 1);
 }
 
 @layer base {
@@ -126,5 +174,16 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* Everything instant for users who ask for less motion (DESIGN.md §6). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
   }
 }

@@ -19,7 +19,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/"
-        className="text-primary text-sm font-medium underline-offset-4 hover:underline"
+        className="text-link text-sm font-medium underline-offset-4 hover:underline"
       >
         Go to the home page
       </Link>
