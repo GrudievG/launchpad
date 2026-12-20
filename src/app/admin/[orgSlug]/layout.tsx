@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { OrgSwitcher } from "@/components/features/OrgSwitcher";
+import { Logo } from "@/components/primitives";
 import { UserMenu } from "@/components/features/UserMenu";
 import { isDemoUser } from "@/server/auth/guards";
 import { listMyOrgs } from "@/server/org/queries";
@@ -45,20 +46,26 @@ async function AdminShell({
 
   return (
     <>
-      <header className="flex items-center justify-between gap-4 border-b px-6 py-3">
+      <header className="flex h-14 items-center justify-between gap-4 border-b px-6">
         <div className="flex items-center gap-4">
+          <Link href="/admin" aria-label="Launchpad home" className="shrink-0">
+            <Logo size={28} />
+          </Link>
           <OrgSwitcher
             orgs={orgs.map(({ name, slug }) => ({ name, slug }))}
             currentSlug={org.slug}
             canCreate={!demo}
           />
           <nav className="flex items-center gap-3 text-sm">
-            <Link href={`/admin/${org.slug}`} className="hover:underline">
+            <Link
+              href={`/admin/${org.slug}`}
+              className="text-muted-foreground hover:text-foreground"
+            >
               Overview
             </Link>
             <Link
               href={`/admin/${org.slug}/settings`}
-              className="hover:underline"
+              className="text-muted-foreground hover:text-foreground"
             >
               Settings
             </Link>

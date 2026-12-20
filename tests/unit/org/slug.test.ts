@@ -23,10 +23,19 @@ describe("slug rules", () => {
     "ORG-EC-03: accepts %s",
     (s) => expect(validateSlug(s)).toEqual({ ok: true }),
   );
-  it.each(["admin", "api", "login", "demo", "privacy", "orgs"])(
-    "ORG-EC-01: %s is reserved",
-    (s) =>
-      expect(validateSlug(s)).toMatchObject({ ok: false, code: "reserved" }),
+  it.each([
+    "admin",
+    "api",
+    "login",
+    "demo",
+    "privacy",
+    "orgs",
+    "icon",
+    "apple-icon",
+    "opengraph-image",
+    "twitter-image",
+  ])("ORG-EC-01: %s is reserved", (s) =>
+    expect(validateSlug(s)).toMatchObject({ ok: false, code: "reserved" }),
   );
   it("ORG-EC-02: a profane token is rejected", () =>
     expect(validateSlug(`acme-${aWordFromTheList}`)).toMatchObject({

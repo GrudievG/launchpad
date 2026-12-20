@@ -48,7 +48,7 @@ async function Landing() {
           </p>
           <Link
             href="/orgs/new"
-            className="text-primary font-medium underline-offset-4 hover:underline"
+            className="text-link font-medium underline-offset-4 hover:underline"
           >
             Create your organization
           </Link>

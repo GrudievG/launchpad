@@ -23,7 +23,7 @@ async function EntryLink() {
   return (
     <Link
       href={signedIn ? "/admin" : "/login"}
-      className="text-primary font-medium underline-offset-4 hover:underline"
+      className="text-link font-medium underline-offset-4 hover:underline"
     >
       {signedIn ? "Go to admin" : "Sign in"}
     </Link>
