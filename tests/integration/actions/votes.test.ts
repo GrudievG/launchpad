@@ -48,7 +48,7 @@ describe("setVoteCore", () => {
     });
   });
 
-  it("VOTE-EC-09: a vote after the status changed to shipped is forbidden", async () => {
+  it("VOTE-EC-09: a vote after the status changed to shipped is forbidden and names the new status", async () => {
     const org = await makeOrg();
     const post = await makePost(org, await makeUser());
     const { h } = await signInAs("a@x.com");
@@ -64,8 +64,29 @@ describe("setVoteCore", () => {
       }),
     ).toEqual({
       ok: false,
-      error: { code: "forbidden", message: "Voting is closed for this idea" },
+      error: {
+        code: "forbidden",
+        message: "Voting is closed for this idea",
+        details: { status: "shipped" },
+      },
       tags: [],
+    });
+  });
+
+  it("VOTE-EC-09: the closed rejection under the post lock also names the status", async () => {
+    // The domain check (inside the transaction) is the one an in-flight
+    // vote hits when the status changes between the action's checks and
+    // the row lock.
+    const { setVote } = await import("@/server/votes/set-vote");
+    const org = await makeOrg();
+    const post = await makePost(org, await makeUser(), { status: "closed" });
+    const voter = await makeUser({ name: "V" });
+    await expect(
+      setVote(org.orgId, voter, post.publicId, true),
+    ).rejects.toMatchObject({
+      code: "forbidden",
+      message: "Voting is closed for this idea",
+      details: { status: "closed" },
     });
   });
 

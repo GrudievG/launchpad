@@ -28,8 +28,11 @@ export class NotFoundError extends DomainError {
 }
 
 export class ForbiddenError extends DomainError {
-  constructor(message: string) {
+  /** Facts for the UI, e.g. the post's new status (VOTE-EC-09). */
+  readonly details?: Record<string, string>;
+  constructor(message: string, details?: Record<string, string>) {
     super("forbidden", message);
+    if (details) this.details = details;
   }
 }
 
