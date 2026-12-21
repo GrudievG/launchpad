@@ -6,7 +6,9 @@ import { auth } from "@/server/auth/auth";
 import { asOrgId } from "@/server/db/tenant";
 import { createOrganization } from "@/server/org/create";
 import { renameOrganization } from "@/server/org/queries";
+import { orgTag } from "@/lib/cache-tags";
 import { defineAction } from "./define-action";
+import type { PublicActionResult } from "./define-public-action";
 
 /** Org name, trimmed, 1–80 chars; human copy instead of zod's defaults. */
 const orgName = z
@@ -66,14 +68,30 @@ export const renameOrgInput = z
 
 export type RenameOrgInput = z.input<typeof renameOrgInput>;
 
-/** ORG-AC-10: Admin/Owner only (a member gets not_found); name only. */
-export const renameOrgCore = defineAction(
+const renameOrg = defineAction(
   {
     schema: renameOrgInput,
     org: { slugFrom: orgSlugOf, minRole: "admin" },
   },
   async (ctx, input) => {
     await renameOrganization(asOrgId(ctx.org.id), input.name);
-    return { name: input.name };
+    return { name: input.name, orgId: ctx.org.id };
   },
 );
+
+/**
+ * ORG-AC-10: Admin/Owner only (a member gets not_found); name only. Returns
+ * the org tag to expire: public pages cache the name (design §5.6).
+ */
+export async function renameOrgCore(
+  headers: Headers,
+  raw: unknown,
+): Promise<PublicActionResult<{ name: string }>> {
+  const r = await renameOrg(headers, raw);
+  if (!r.ok) return { ...r, tags: [] };
+  return {
+    ok: true,
+    data: { name: r.data.name },
+    tags: [orgTag(r.data.orgId)],
+  };
+}
