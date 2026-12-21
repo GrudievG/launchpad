@@ -6,9 +6,34 @@ export type RulesResult = { flagged: boolean; reasons: RuleReason[] };
 
 const NEW_ACCOUNT_MS = 24 * 60 * 60 * 1000;
 
-// A scheme URL, a www. host, or a bare domain (labels + a 2+ letter TLD).
-const LINK =
-  /(?:\b[a-z][a-z0-9+.-]*:\/\/\S+)|(?:\bwww\.\S+)|(?:\b(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}\b)/iu;
+// What counts as a link (MOD-AC-06). Bare words with a dot ("Next.js",
+// "README.md", "ends.Then") are ordinary prose, so a bare domain counts only
+// with a TLD from a short allowlist or when a /path follows it.
+const LINK_TLDS = (
+  "com net org io dev app co ai me xyz info biz ru de uk fr es it nl pl ua " +
+  "ca au in br jp cn us eu ly gg tv sh so to"
+).split(" ");
+const LABEL = "[\\p{L}\\p{N}](?:[\\p{L}\\p{N}-]*[\\p{L}\\p{N}])?";
+// A host starts and ends at a word edge, so "x.y.com" is matched from "x"
+// and "example.community" is not "example.com".
+const START = "(?<![\\p{L}\\p{N}_.-])";
+const END = "(?![\\p{L}\\p{N}_-])";
+
+const SCHEME_URL = /(?<![\p{L}\p{N}_])[a-z][a-z0-9+.-]*:\/\/\S+/iu;
+const WWW_HOST = new RegExp(`${START}www\\.${LABEL}`, "iu");
+const DOMAIN_WITH_PATH = new RegExp(
+  `${START}(?:${LABEL}\\.)+\\p{L}{2,}\\/\\S`,
+  "u",
+);
+// The TLD is all lower or all upper case: "tried.So it" is a sentence with
+// a missing space, "example.so" and "EXAMPLE.SO" are domains.
+const KNOWN_TLD = [...LINK_TLDS, ...LINK_TLDS.map((t) => t.toUpperCase())].join(
+  "|",
+);
+const ALLOWED_DOMAIN = new RegExp(
+  `${START}(?:${LABEL}\\.)+(?:${KNOWN_TLD})${END}`,
+  "u",
+);
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -26,7 +51,12 @@ function containsWord(text: string, word: string): boolean {
 }
 
 export function hasLink(text: string): boolean {
-  return LINK.test(text);
+  return (
+    SCHEME_URL.test(text) ||
+    WWW_HOST.test(text) ||
+    DOMAIN_WITH_PATH.test(text) ||
+    ALLOWED_DOMAIN.test(text)
+  );
 }
 
 export function runRules(input: {
