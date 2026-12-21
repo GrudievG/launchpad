@@ -3,6 +3,7 @@ import { db } from "@/server/db/client";
 import type { Comment } from "@/server/db/schema";
 import { tenant, type OrgId } from "@/server/db/tenant";
 import { ForbiddenError } from "@/server/errors";
+import { moderate } from "@/server/moderation/pipeline";
 import type { ModerationDeps } from "@/server/moderation/types";
 import { contentVersion, nextUpdatedAt } from "@/server/posts/access";
 import { parseOrThrow } from "@/server/posts/schemas";
@@ -20,12 +21,12 @@ import {
  * re-moderation (COMMENT-AC-08). comment_count follows the state change.
  */
 export async function editComment(
-  deps: ModerationDeps,
   orgId: OrgId,
   user: ActingUser,
   commentId: string,
   body: string,
   viewer: { isMember: boolean },
+  deps: ModerationDeps = { moderate },
 ): Promise<{ comment: Comment; recheck: boolean; tags: string[] }> {
   const parsed = parseOrThrow(commentInput, { body });
   const t = tenant(orgId);
