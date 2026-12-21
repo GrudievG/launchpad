@@ -36,6 +36,24 @@ describe("getBoardPage", () => {
     });
   });
 
+  it("POST-AC-01: the short body is plain text, not raw Markdown, cut to 300 characters", async () => {
+    const org = await makeOrg();
+    await makePost(org, null, {
+      title: "md",
+      body: "## Why\n\n**Dark** mode, see [the docs](https://x.dev/a).\n\n- `one`\n- two",
+    });
+    await makePost(org, null, {
+      title: "long",
+      body: `# Head\n\n${"word ".repeat(200)}`,
+    });
+
+    const r = await page(org.orgId, "new", "all");
+    const byTitle = Object.fromEntries(r.rows.map((p) => [p.title, p.excerpt]));
+    expect(byTitle.md).toBe("Why Dark mode, see the docs. one two");
+    expect(byTitle.long).toHaveLength(300);
+    expect(byTitle.long!.startsWith("Head word word")).toBe(true);
+  });
+
   it("POST-AC-02: Top orders by vote_count, then created_at desc, then id desc", async () => {
     const org = await makeOrg();
     const t = (m: number) => new Date(Date.UTC(2026, 11, 1, 0, m));
