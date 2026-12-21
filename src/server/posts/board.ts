@@ -1,4 +1,5 @@
 import { and, count, desc, eq, ne, sql, type SQL } from "drizzle-orm";
+import { plainText } from "@/lib/plain-text";
 import { db } from "@/server/db/client";
 import { posts, type Post } from "@/server/db/schema";
 import { tenant, type OrgId } from "@/server/db/tenant";
@@ -23,7 +24,15 @@ export type BoardRow = {
   createdAt: Date;
 };
 
+/** Board excerpt: the body as plain text, its first 300 characters. */
 const EXCERPT = 300;
+// Raw Markdown read per row before plainText (markup is dropped, so read
+// more than EXCERPT; a body cut here only loses text past the excerpt).
+const EXCERPT_SOURCE = EXCERPT * 10;
+
+function excerptOf(body: string): string {
+  return Array.from(plainText(body)).slice(0, EXCERPT).join("");
+}
 /** Board page size (POST-AC-02): callers may ask for fewer, never more. */
 export const BOARD_PAGE_SIZE = 20;
 
@@ -83,7 +92,7 @@ export async function getBoardPage(
         id: posts.id,
         publicId: posts.publicId,
         title: posts.title,
-        excerpt: sql<string>`left(${posts.body}, ${EXCERPT})`,
+        bodyStart: sql<string>`left(${posts.body}, ${EXCERPT_SOURCE})`,
         status: posts.status,
         voteCount: posts.voteCount,
         commentCount: posts.commentCount,
@@ -115,7 +124,10 @@ export async function getBoardPage(
       : null;
 
   return {
-    rows: page.map(({ createdAtText, ...row }) => (void createdAtText, row)),
+    rows: page.map(({ createdAtText, bodyStart, ...row }) => {
+      void createdAtText;
+      return { ...row, excerpt: excerptOf(bodyStart) };
+    }),
     nextCursor,
     total,
   };
