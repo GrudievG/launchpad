@@ -8,6 +8,25 @@ import { PostRow, type PostRowData } from "./PostRow";
 type Page = { rows: PostRowData[]; nextCursor: string | null; voted: string[] };
 
 /**
+ * Appends the fetched rows not shown yet. Under Top, a vote can move a row
+ * across the cursor, so it may come back on the next page; the first copy
+ * (server page or an earlier Load more) wins.
+ */
+export function appendUnseen(
+  firstPageIds: string[],
+  shown: PostRowData[],
+  fetched: PostRowData[],
+): PostRowData[] {
+  const seen = new Set([...firstPageIds, ...shown.map((r) => r.id)]);
+  const fresh = fetched.filter((r) => {
+    if (seen.has(r.id)) return false;
+    seen.add(r.id);
+    return true;
+  });
+  return [...shown, ...fresh];
+}
+
+/**
  * "Load more" (POST-AC-02): fetches the next 20 from the Load more route
  * and appends them; at the end, "That's all N ideas." Keyed by the query
  * by its parent, so a new sort or filter starts over.
@@ -17,11 +36,14 @@ export function LoadMore({
   query,
   initialCursor,
   total,
+  firstPageIds,
 }: {
   slug: string;
   query: BoardQuery;
   initialCursor: string | null;
   total: number;
+  /** Rows the server already rendered; never appended again. */
+  firstPageIds: string[];
 }) {
   const [rows, setRows] = useState<PostRowData[]>([]);
   const [voted, setVoted] = useState<Set<string>>(new Set());
@@ -40,11 +62,7 @@ export function LoadMore({
       const res = await fetch(`/api/boards/${slug}/posts?${p}`);
       if (!res.ok) throw new Error(`Load more: ${res.status}`);
       const page = (await res.json()) as Page;
-      // A row can repeat if votes moved it between pages; keep the first.
-      setRows((prev) => {
-        const seen = new Set(prev.map((r) => r.id));
-        return [...prev, ...page.rows.filter((r) => !seen.has(r.id))];
-      });
+      setRows((prev) => appendUnseen(firstPageIds, prev, page.rows));
       setVoted((prev) => new Set([...prev, ...page.voted]));
       setCursor(page.nextCursor);
     } catch {
