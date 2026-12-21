@@ -19,6 +19,7 @@
     "recount": "tsx scripts/recount.ts"
   },
   "dependencies": {
+    "@sentry/nextjs": "11.24.0",
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
     "@vercel/functions": "^3.12.2",
