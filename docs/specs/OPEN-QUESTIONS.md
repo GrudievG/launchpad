@@ -465,3 +465,9 @@ Covers M1 specs only; questions for draft stubs (DUP, ASK, IMPORT, GHDRAFT, TRIA
 - Sources: `docs/design/m1.2/composer-states.png` shows labelled "Title" and "Details" fields with a counter each; the design-system preview keeps the title input unlabelled with one combined counter.
 - Proposed: the screen version (visible labels, per-field counters and errors). Motion is the same either way.
 - Blocks: composer (POST UI).
+
+### OQ-87 Remote images in user Markdown (found 2026-12-21)
+- Sources: `Markdown` (react-markdown + rehype-sanitize default schema, POST-EC-03, COMMENT-EC-12) keeps `![alt](https://…)`, so posts and comments load images from any host. A remote image can act as a tracking pixel (viewer IP, user agent, read time) and can change after moderation.
+- Question: what happens to `![](…)` in posts and comments?
+- Options: (a) allow as today; (b) strip images (render the alt text or a link instead); (c) proxy them through our own image proxy (no viewer IP leaks; extra cost and an SSRF surface).
+- Blocks: decide before the M1 release (POST, COMMENT rendering).
