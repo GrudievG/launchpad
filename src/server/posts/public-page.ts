@@ -9,6 +9,8 @@ import { getPublishedPost, type PostView } from "./read";
 export type PageComment = {
   id: string;
   authorName: string;
+  /** "Deleted user" / "Anonymous user": no initials (MOD-AC-12). */
+  authorPlaceholder: boolean;
   /** "[deleted]" for deleted comments (COMMENT-AC-05). */
   body: string;
   deleted: boolean;
@@ -40,6 +42,7 @@ export type PublicPostPage =
 export const toPageComment = (c: CommentView): PageComment => ({
   id: c.id,
   authorName: c.authorName,
+  authorPlaceholder: c.authorPlaceholder,
   body: c.body,
   deleted: c.deleted,
   isOfficial: c.isOfficial,

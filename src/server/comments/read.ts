@@ -3,7 +3,7 @@ import { db } from "@/server/db/client";
 import { comments, endUserProfiles, user } from "@/server/db/schema";
 import { isUuid, type OrgId } from "@/server/db/tenant";
 import type { Viewer } from "@/server/posts/read";
-import { displayName } from "@/server/profiles/display-name";
+import { authorName } from "@/server/profiles/display-name";
 
 export const DELETED_BODY = "[deleted]";
 
@@ -12,6 +12,8 @@ export type CommentView = {
   postId: string;
   authorId: string | null;
   authorName: string;
+  /** "Deleted user" / "Anonymous user": the name stands for nobody. */
+  authorPlaceholder: boolean;
   /** "[deleted]" for deleted comments (COMMENT-AC-05). */
   body: string;
   deleted: boolean;
@@ -65,19 +67,23 @@ export async function listCommentsForPost(
       asc(comments.id),
     );
 
-  return rows.map(({ c, author, nameState }) => ({
-    id: c.id,
-    postId: c.postId,
-    authorId: c.authorId,
-    authorName: displayName(
+  return rows.map(({ c, author, nameState }) => {
+    const name = authorName(
       author,
       nameState ? { nameModerationState: nameState } : null,
-    ),
-    body: c.deletedAt ? DELETED_BODY : c.body,
-    deleted: c.deletedAt !== null,
-    isOfficial: c.isOfficial,
-    moderationState: c.moderationState,
-    createdAt: c.createdAt,
-    updatedAt: c.updatedAt,
-  }));
+    );
+    return {
+      id: c.id,
+      postId: c.postId,
+      authorId: c.authorId,
+      authorName: name.name,
+      authorPlaceholder: name.placeholder,
+      body: c.deletedAt ? DELETED_BODY : c.body,
+      deleted: c.deletedAt !== null,
+      isOfficial: c.isOfficial,
+      moderationState: c.moderationState,
+      createdAt: c.createdAt,
+      updatedAt: c.updatedAt,
+    };
+  });
 }

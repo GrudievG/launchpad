@@ -18,7 +18,7 @@ export function OfficialReply({
 }) {
   return (
     <article className="bg-subtle flex gap-3 rounded-xl border p-4 sm:p-5">
-      <Avatar name={avatarName(comment.authorName)} tone="inverse" />
+      <Avatar name={avatarName(comment)} tone="inverse" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-semibold">{comment.authorName}</span>

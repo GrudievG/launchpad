@@ -103,7 +103,7 @@ function Comments({
         <ul className="flex flex-col">
           {rest.map((c) => (
             <li key={c.id} className="flex gap-3 border-t py-4">
-              <Avatar name={c.deleted ? "" : avatarName(c.authorName)} />
+              <Avatar name={c.deleted ? "" : avatarName(c)} />
               {c.deleted ? (
                 <p className="text-muted-foreground self-center text-[15px] italic">
                   [deleted] · <CommentDate date={c.createdAt} />
