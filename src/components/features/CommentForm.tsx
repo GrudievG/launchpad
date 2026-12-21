@@ -172,7 +172,13 @@ function ViewerCommentForm({ slug, publicId }: Props) {
             name="official"
             checked={official}
             disabled={busy}
-            onCheckedChange={(v) => dispatch({ type: "official", value: v })}
+            onCheckedChange={(v) =>
+              dispatch({
+                type: "official",
+                value: v,
+                newKey: crypto.randomUUID(),
+              })
+            }
           />
         ) : (
           <span />
