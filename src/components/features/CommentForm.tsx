@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useReducer, type FormEvent } from "react";
 import { createCommentAction } from "@/actions/comments";
 import {
@@ -17,6 +17,7 @@ import {
   validateComment,
   type CommentFormAction,
 } from "./comment-form-state";
+import { signInHref } from "@/lib/return-to";
 import { useViewer } from "./ViewerContext";
 
 type Props = { slug: string; publicId: string };
@@ -58,15 +59,14 @@ function ViewerCommentForm({ slug, publicId }: Props) {
   const router = useRouter();
   const [state, dispatch] = useReducer(commentFormReducer, initialCommentForm);
   const { body, name, official, phase, notice, serverErrors, touched } = state;
-  const path = `/${slug}/p/${publicId}`;
+  // Sign-in comes back to this page and query (AUTH-AC-06).
+  const loginHref = signInHref(usePathname(), useSearchParams().toString());
 
   if (!viewer.signedIn)
     return (
       <div className="flex flex-col items-start gap-3">
         <h3 className="text-[13px] font-medium">{LABEL}</h3>
-        <ButtonLink href={`/login?returnTo=${path}`}>
-          Sign in to comment
-        </ButtonLink>
+        <ButtonLink href={loginHref}>Sign in to comment</ButtonLink>
       </div>
     );
 
@@ -114,7 +114,7 @@ function ViewerCommentForm({ slug, publicId }: Props) {
     }
     if (outcome.kind === "sign-in") {
       dispatch({ type: "failed", notice: null, serverErrors: {} });
-      router.push(`/login?returnTo=${path}`);
+      router.push(loginHref);
       return;
     }
     dispatch({ type: "failed", ...outcome }); // the text stays
