@@ -130,7 +130,8 @@ async function loadTarget(
         userCreatedAt: author?.createdAt ?? null,
         async publish() {
           await t.posts.update(post.id, { moderationState: "published" }, db);
-          return [postTag(post.id), boardTag(orgId)];
+          // org: also clears a cached held-post miss on the post page.
+          return [postTag(post.id), boardTag(orgId), orgTag(orgId)];
         },
       };
     }
