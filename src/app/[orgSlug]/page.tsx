@@ -13,12 +13,12 @@ import {
   boardSearch,
   type BoardQuery,
 } from "@/lib/board-query";
+import { boardSubtitle } from "./_lib/board-copy";
 import { getBoardPageCached, type OrgPublic } from "./_lib/cached";
 import { loadPublicBoard } from "./_lib/public-board";
 import { getViewerState } from "./_lib/viewer";
 
-const subtitle = (orgName: string) =>
-  `Tell ${orgName} what to build next. Vote on ideas you need.`;
+const subtitle = boardSubtitle;
 
 // Public and indexable (POST-AC-10): title and description, no robots override.
 export async function generateMetadata({
