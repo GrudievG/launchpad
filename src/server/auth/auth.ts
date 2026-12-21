@@ -73,6 +73,7 @@ export const auth = betterAuth({
   // Better Auth's built-in limiter (on in production) allows 5 magic-link
   // requests/min/IP. Our hook is the source of truth for the spec limits
   // (AUTH-EC-06/07), so the built-in one is off for this path only.
+  // Client IP (ours and Better Auth's) = the first x-forwarded-for entry; safe on Vercel, which overwrites that header.
   rateLimit: { customRules: { "/sign-in/magic-link": false } },
   // OAuth errors (and other browser-flow errors) land on the login page with
   // `?error=<code>` instead of Better Auth's own /api/auth/error page.

@@ -19,6 +19,9 @@ export const E2E_ENV = {
   RATE_LIMIT_BACKEND: "memory",
   MODERATION_PROVIDER: "fake",
   INNGEST_DEV: "1",
-  // Re-check backoffs 1/3/10/45 min → 30 ms … 1.35 s (MOD-EC-01/02 e2e).
+  // Shrinks the re-check backoffs (1/3/10/45 min → 30 ms … 1.35 s) in case a
+  // run needs a retry. The fake classifier answers the first job attempt, so
+  // the MOD-EC-01/02 e2e exercises no backoff; the schedule and this scale
+  // are covered by tests/integration/jobs/moderation-recheck.test.ts.
   MODERATION_RECHECK_BACKOFF_SCALE: "0.0005",
 } as const;
