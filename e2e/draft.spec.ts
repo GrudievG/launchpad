@@ -29,14 +29,18 @@ async function storedDraft(page: Page, slug: string) {
       });
 }
 
-/** Signed out on the board: types an idea and submits → sign-in page. */
+/**
+ * Signed out on the board (with an optional `?query`): types an idea and
+ * submits → sign-in page, whose returnTo is this exact board view.
+ */
 async function draftAndSubmitSignedOut(
   page: Page,
   slug: string,
   title: string,
   body: string,
+  query = "",
 ) {
-  await page.goto(`/${slug}`);
+  await page.goto(`/${slug}${query}`);
   await page.getByRole("textbox", { name: "Share an idea" }).click();
   await page.getByRole("textbox", { name: "Title" }).fill(title);
   await page.getByRole("textbox", { name: "Details" }).fill(body);
@@ -45,7 +49,7 @@ async function draftAndSubmitSignedOut(
   await expect(page).toHaveURL(
     (url) =>
       url.pathname === "/login" &&
-      url.searchParams.get("returnTo") === `/${slug}`,
+      url.searchParams.get("returnTo") === `/${slug}${query}`,
   );
 }
 
@@ -60,6 +64,7 @@ test("POST-AC-05 / POST-EC-18: signed-out draft → sign in (a new user without 
     board.slug,
     "Recurring invoices",
     "Bill monthly without re-entering everything.",
+    "?sort=new",
   );
   expect(await storedDraft(page, board.slug)).toMatchObject({
     title: "Recurring invoices",
@@ -67,7 +72,8 @@ test("POST-AC-05 / POST-EC-18: signed-out draft → sign in (a new user without 
   });
 
   await signInViaOutbox(page, email);
-  await expect(page).toHaveURL(new RegExp(`/${board.slug}$`));
+  // Back on the same board view, query included.
+  await expect(page).toHaveURL(new RegExp(`/${board.slug}\\?sort=new$`));
 
   // POST-EC-18: no auto-submit without a name; the draft and the name field.
   await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue(
