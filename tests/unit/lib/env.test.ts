@@ -100,6 +100,7 @@ describe("parseServerEnv", () => {
       VERCEL_ENV: "preview",
       VERCEL_URL: "launchpad-git-x.vercel.app",
       ...vercel,
+      INNGEST_ENV: "feat/x",
     });
     expect(e.BETTER_AUTH_URL).toBeUndefined();
   });
@@ -202,9 +203,24 @@ describe("parseServerEnv", () => {
         parseServerEnv({ ...base, MODERATION_RECHECK_BACKOFF_SCALE: bad }),
       ).toThrow(/MODERATION_RECHECK_BACKOFF_SCALE/);
   });
-  it("VERCEL_GIT_COMMIT_REF is optional and passed through", () =>
-    expect(
-      parseServerEnv({ ...base, VERCEL_GIT_COMMIT_REF: "feat/x" })
-        .VERCEL_GIT_COMMIT_REF,
-    ).toBe("feat/x"));
+  it("INNGEST_ENV is required on previews (branch environment name)", () =>
+    expect(() =>
+      parseServerEnv({
+        ...base,
+        VERCEL_ENV: "preview",
+        VERCEL_URL: "x.vercel.app",
+        ...vercel,
+      }),
+    ).toThrow(/INNGEST_ENV/));
+  it("INNGEST_ENV is refused in production", () =>
+    expect(() =>
+      parseServerEnv({
+        ...base,
+        VERCEL_ENV: "production",
+        EMAIL_TRANSPORT: "resend",
+        RESEND_API_KEY: "k",
+        ...vercel,
+        INNGEST_ENV: "main",
+      }),
+    ).toThrow(/INNGEST_ENV/));
 });
