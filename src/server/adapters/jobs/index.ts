@@ -1,7 +1,8 @@
 import { inngest } from "./client";
-import type { Events } from "./events";
+import { eventTypes, type Events } from "./events";
 
 export { inngest } from "./client";
+export { recheckRequested } from "./events";
 export type { Events, RecheckRequested } from "./events";
 
 type OutgoingEvent = { id: string; name: string; data: unknown };
@@ -25,5 +26,6 @@ export async function sendEvent<N extends keyof Events>(
 ): Promise<void> {
   const event = { id: opts.id, name, data };
   if (override) return override(event);
-  await inngest.send(event);
+  // The typed event type builds the payload (Inngest v4 typing).
+  await inngest.send(eventTypes[name].create(data, { id: opts.id }));
 }

@@ -4,7 +4,8 @@ import type { OrgId } from "@/server/db/tenant";
 /**
  * Moderation step injected into every content write (design §5.2). Runs
  * inside the write's transaction, writes its own check rows, and decides the
- * content's state. Task 4 provides the real pipeline.
+ * content's state. The real one is `moderate` (./pipeline.ts), the default
+ * dependency of the writes; tests may inject a stub.
  */
 export type ModerateFn = (
   tx: Tx,

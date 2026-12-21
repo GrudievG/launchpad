@@ -24,7 +24,7 @@ describe("createPost", () => {
     const user = await makeUser({ name: "Ann" });
     const moderate = stubModerate();
 
-    const r = await createPost({ moderate }, org.orgId, user, input());
+    const r = await createPost(org.orgId, user, input(), { moderate });
 
     expect(r.created).toBe(true);
     expect(r.recheck).toBe(false);
@@ -69,7 +69,7 @@ describe("createPost", () => {
     moderate.mockRejectedValueOnce(new Error("boom"));
 
     await expect(
-      createPost({ moderate }, org.orgId, user, input()),
+      createPost(org.orgId, user, input(), { moderate }),
     ).rejects.toThrow("boom");
     expect(await count(posts)).toBe(0);
     expect(await count(votes)).toBe(0);
@@ -83,7 +83,7 @@ describe("createPost", () => {
     const moderate = stubModerate();
     moderate.mockResolvedValueOnce({ state: "pending", recheck: true });
 
-    const r = await createPost({ moderate }, org.orgId, user, input());
+    const r = await createPost(org.orgId, user, input(), { moderate });
     expect(r.post.moderationState).toBe("pending");
     expect(r.recheck).toBe(true);
   });
@@ -91,12 +91,9 @@ describe("createPost", () => {
   it("VOTE-AC-04: the post starts with the author's vote and vote_count 1", async () => {
     const org = await makeOrg();
     const user = await makeUser();
-    const r = await createPost(
-      { moderate: stubModerate() },
-      org.orgId,
-      user,
-      input(),
-    );
+    const r = await createPost(org.orgId, user, input(), {
+      moderate: stubModerate(),
+    });
     const [row] = await db.select().from(posts).where(eq(posts.id, r.post.id));
     expect(row.voteCount).toBe(1);
     expect(await count(votes)).toBe(1);
@@ -108,8 +105,8 @@ describe("createPost", () => {
     const moderate = stubModerate();
     const key = crypto.randomUUID();
 
-    const first = await createPost({ moderate }, org.orgId, user, input(key));
-    const second = await createPost({ moderate }, org.orgId, user, input(key));
+    const first = await createPost(org.orgId, user, input(key), { moderate });
+    const second = await createPost(org.orgId, user, input(key), { moderate });
 
     expect(second.created).toBe(false);
     expect(second.profileCreated).toBe(false);
@@ -126,8 +123,8 @@ describe("createPost", () => {
     const key = crypto.randomUUID();
 
     const results = await Promise.all([
-      createPost({ moderate }, org.orgId, user, input(key)),
-      createPost({ moderate }, org.orgId, user, input(key)),
+      createPost(org.orgId, user, input(key), { moderate }),
+      createPost(org.orgId, user, input(key), { moderate }),
     ]);
 
     expect(results.map((r) => r.created).sort()).toEqual([false, true]);
@@ -143,7 +140,7 @@ describe("createPost", () => {
     const user = await makeUser();
     await ban(org, user);
     await expect(
-      createPost({ moderate: stubModerate() }, org.orgId, user, input()),
+      createPost(org.orgId, user, input(), { moderate: stubModerate() }),
     ).rejects.toEqual(
       new ForbiddenError(
         "You can't post on the acme board. Your draft stays in this browser.",

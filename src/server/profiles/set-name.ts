@@ -1,0 +1,127 @@
+import { and, eq, ne } from "drizzle-orm";
+import { orgTag } from "@/lib/cache-tags";
+import { text } from "@/lib/text";
+import { z } from "zod";
+import type { RecheckRequested } from "@/server/adapters/jobs";
+import type { Db } from "@/server/db/client";
+import { endUserProfiles, organization, user } from "@/server/db/schema";
+import { asOrgId, tenant, type OrgId } from "@/server/db/tenant";
+import { NotFoundError } from "@/server/errors";
+import { checkContent, effectiveMode } from "@/server/moderation/pipeline";
+import { profileRecheck } from "@/server/moderation/recheck";
+import { nameVersion } from "@/server/moderation/version";
+import { parseOrThrow } from "@/server/posts/schemas";
+import { ensureProfile } from "./ensure";
+
+// Display name (OQ-84): trimmed, 1–50 characters (design §5.4, my call).
+export const displayNameField = text(1, 50, {
+  min: "Enter a name.",
+  max: "Shorten the name to 50 characters.",
+});
+const displayNameInput = z.object({ displayName: displayNameField });
+
+type NameState = "published" | "pending" | "hidden";
+
+/**
+ * Saves `user.name` and moderates it per org (MOD-AC-12, OQ-46/85, D8):
+ * - the current org: its rules + one classifier call, in the request;
+ * - every other org of the user that moderates automatically: `pending`,
+ *   with a profile re-check returned in `rechecks`.
+ *
+ * Runs inside the caller's transaction, so it does not send events itself:
+ * the caller passes `rechecks` to `enqueueRecheck` after commit (a job run
+ * before commit would see the old name and drop the result as stale).
+ * Hidden names stay hidden (MOD-EC-06). Tags: `org:{id}` for every org of
+ * the user (names on cached pages, design §5.6).
+ */
+export async function setDisplayName(
+  tx: Db,
+  orgId: OrgId,
+  userId: string,
+  name: string,
+): Promise<{
+  state: NameState;
+  recheck: boolean;
+  profileId: string;
+  rechecks: RecheckRequested[];
+  tags: string[];
+}> {
+  const { displayName } = parseOrThrow(displayNameInput, { displayName: name });
+  const t = tenant(orgId);
+
+  const [saved] = await tx
+    .update(user)
+    .set({ name: displayName })
+    .where(eq(user.id, userId))
+    .returning({ createdAt: user.createdAt });
+  if (!saved) throw new NotFoundError();
+
+  const org = await t.organization.get(tx);
+  if (!org) throw new NotFoundError();
+  const { profile } = await ensureProfile(tx, orgId, {
+    id: userId,
+    name: displayName,
+  });
+
+  const decision = await checkContent(tx, {
+    orgId,
+    org,
+    kind: "profile",
+    targetType: "profile",
+    targetId: profile.id,
+    text: displayName,
+    version: nameVersion(displayName),
+    userCreatedAt: saved.createdAt,
+  });
+  const state: NameState =
+    profile.nameModerationState === "hidden" ? "hidden" : decision.state;
+  await t.profiles.update(profile.id, { nameModerationState: state }, tx);
+
+  const rechecks: RecheckRequested[] =
+    decision.recheck && state === "pending"
+      ? [profileRecheck(orgId, profile.id, displayName)]
+      : [];
+  const tags = [orgTag(orgId)];
+
+  // The user's other orgs (a per-user read across orgs; each write below
+  // goes through that org's tenant helper).
+  const others = await tx
+    .select({
+      id: endUserProfiles.id,
+      organizationId: endUserProfiles.organizationId,
+      state: endUserProfiles.nameModerationState,
+      mode: organization.moderationMode,
+    })
+    .from(endUserProfiles)
+    .innerJoin(
+      organization,
+      eq(organization.id, endUserProfiles.organizationId),
+    )
+    .where(
+      and(
+        eq(endUserProfiles.userId, userId),
+        ne(endUserProfiles.organizationId, orgId),
+      ),
+    );
+  for (const other of others) {
+    const otherOrg = asOrgId(other.organizationId);
+    tags.push(orgTag(otherOrg));
+    // Mode off: names publish unchecked (MOD-AC-04); hidden stays hidden.
+    if (effectiveMode(other.mode) === "off" || other.state === "hidden")
+      continue;
+    await tenant(otherOrg).profiles.update(
+      other.id,
+      { nameModerationState: "pending" },
+      tx,
+    );
+    rechecks.push(profileRecheck(otherOrg, other.id, displayName));
+  }
+
+  return {
+    state,
+    recheck: decision.recheck,
+    profileId: profile.id,
+    rechecks,
+    tags,
+  };
+}
