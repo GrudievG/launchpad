@@ -7,12 +7,9 @@ import {
 } from "@/actions/_lib/public-cores";
 import { boardTag, orgTag, postTag } from "@/lib/cache-tags";
 import { db } from "@/server/db/client";
-import {
-  endUserProfiles,
-  posts,
-  type User,
-} from "@/server/db/schema";
+import { endUserProfiles, posts, type User } from "@/server/db/schema";
 import { contentVersion } from "@/server/moderation/version";
+import { setRateLimiterForTests } from "@/server/adapters/rate-limit";
 import { signInAs, storedUser } from "../helpers/actors";
 import {
   ban,
@@ -434,5 +431,59 @@ describe("editPostCore / deletePostCore", () => {
         error: expect.objectContaining({ code: "not_found" }),
       }),
     );
+  });
+});
+
+describe("editPostCore rate limit (shares the post bucket)", () => {
+  const edit = (h: Headers, slug: string, publicId: string, n: number) =>
+    editPostCore(h, {
+      orgSlug: slug,
+      publicId,
+      title: `Edited title ${n}`,
+      body: "",
+    });
+
+  it("POST-EC-08: editing a post consumes the post rate limit (5 per hour, shared with creating)", async () => {
+    const org = await makeOrg({ moderationMode: "off" });
+    const { h, user } = await signInAs("a@x.com");
+    const post = await makePost(org, user);
+    for (let n = 1; n <= 5; n++)
+      expect((await edit(h, org.slug, post.publicId, n)).ok).toBe(true);
+
+    expect(await edit(h, org.slug, post.publicId, 6)).toEqual(
+      expect.objectContaining({
+        ok: false,
+        error: {
+          code: "rate_limited",
+          message: "You're posting too fast. Try again in a little while.",
+        },
+      }),
+    );
+    // Same per-user bucket: creating is now limited too.
+    expect(
+      await createPostCore(h, {
+        orgSlug: org.slug,
+        title: "Another idea",
+        body: "",
+        idempotencyKey: key(9),
+      }),
+    ).toEqual(
+      expect.objectContaining({
+        ok: false,
+        error: expect.objectContaining({ code: "rate_limited" }),
+      }),
+    );
+  });
+
+  it("POST-EC-15: editing a post fails open when the limiter is unavailable", async () => {
+    const org = await makeOrg({ moderationMode: "off" });
+    const { h, user } = await signInAs("a@x.com");
+    const post = await makePost(org, user);
+    setRateLimiterForTests({
+      limit: async () => {
+        throw new Error("limiter down");
+      },
+    });
+    expect((await edit(h, org.slug, post.publicId, 1)).ok).toBe(true);
   });
 });

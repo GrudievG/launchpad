@@ -137,12 +137,16 @@ export const editPostInput = z.object({
 });
 export type EditPostInput = z.input<typeof editPostInput>;
 
-/** POST-AC-07/08, POST-EC-16: the author edits; re-moderated. */
+/**
+ * POST-AC-07/08, POST-EC-16: the author edits; re-moderated. An edit spends
+ * the same per-user "post" limit as creating (POST-EC-08/15).
+ */
 export const editPostCore = definePublicAction(
   {
     schema: editPostInput,
     slugFrom: orgSlugOf,
     post: { publicIdFrom: publicIdOf, allowHeld: "author-edit" },
+    limit: "post",
     banned: changeBan,
   },
   async (ctx, input) => {
@@ -269,13 +273,17 @@ export const editCommentInput = z.object({
 });
 export type EditCommentInput = z.input<typeof editCommentInput>;
 
-/** COMMENT-AC-04/08, COMMENT-EC-02/06: re-moderated unless official. */
+/**
+ * COMMENT-AC-04/08, COMMENT-EC-02/06: re-moderated unless official. An edit
+ * spends the same per-user "comment" limit as commenting (COMMENT-EC-07).
+ */
 export const editCommentCore = definePublicAction(
   {
     schema: editCommentInput,
     slugFrom: orgSlugOf,
     post: { commentIdFrom: commentIdOf, allowHeld: "none" },
     status: "comment",
+    limit: "comment",
     banned: () => BANNED_FROM_COMMENTING,
   },
   async (ctx, input) => {

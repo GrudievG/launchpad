@@ -31,7 +31,7 @@ Out: threads (out of M1) · notification emails for official replies (NOTIFY, M1
 - COMMENT-EC-04 Post Closed or Shipped → comments stay open for everyone (new, edit, delete). **[decided — OQ-37]**
 - COMMENT-EC-05 Post pending or hidden → nobody can comment, members included; non-author non-members get 404; the author sees "Comments open once the post is approved." **[decided — OQ-37]**
 - COMMENT-EC-06 Banned end user → cannot comment, edit or delete. **[decided — OQ-29]**
-- COMMENT-EC-07 Rate limit (20 comments per user per 10 minutes) exceeded → rejected with message, text kept in the form. Limiter unavailable → fail open (error to Sentry). **[decided — OQ-34]**
+- COMMENT-EC-07 Rate limit (20 per user per 10 minutes; creating and editing a comment share one per-user bucket, so each edit counts as a comment) exceeded → rejected with "You're commenting too fast…", text kept in the form. Limiter unavailable → fail open for both (error to Sentry). **[decided — OQ-34; edits share the bucket — 2026-12-21]**
 - COMMENT-EC-08 Double submit of the same comment → the form sends one idempotency key per comment draft; `unique (author_id, idempotency_key)` on `comments` → exactly one comment; the retry returns the existing one. **[decided — OQ-39]**
 - COMMENT-EC-09 Author account deleted → comment stays, shown as "Deleted user"; nobody can edit or delete it as author.
 - COMMENT-EC-10 Deleted comment cannot be edited; deleting twice is a no-op.
@@ -65,7 +65,7 @@ List: empty ("No comments yet"), list, pinned official replies. Form: signed-out
 ## Notifications / jobs / rate limits
 - Official reply → NOTIFY job from M1.4 (subscribers). No emails in M1.2. Plain comments send no email in M1.
 - Moderation re-check job (MOD).
-- Rate limit: 20 comments per user per 10 minutes, fail open (EC-07).
+- Rate limit: 20 comments or comment edits per user per 10 minutes (one shared bucket), fail open (EC-07).
 
 ## Open questions
 None open. Decided: OQ-17, OQ-19, OQ-29, OQ-34, OQ-36 … OQ-40, OQ-84, OQ-86.
