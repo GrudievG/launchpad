@@ -12,6 +12,7 @@ import {
   organization,
   postSubscriptions,
   posts,
+  user,
   votes,
   type Board,
   type Comment,
@@ -568,6 +569,29 @@ export function tenant(orgId: OrgId) {
           )
           .limit(1);
         return row ?? null;
+      },
+      /**
+       * Profiles whose name still awaits its re-check (MOD-AC-12), with the
+       * owner's name and updatedAt (the re-check event's version inputs).
+       */
+      async pendingNames(
+        db: Db = defaultDb,
+      ): Promise<{ id: string; name: string; updatedAt: Date }[]> {
+        return db
+          .select({
+            id: endUserProfiles.id,
+            name: user.name,
+            updatedAt: user.updatedAt,
+          })
+          .from(endUserProfiles)
+          .innerJoin(user, eq(user.id, endUserProfiles.userId))
+          .where(
+            and(
+              eq(endUserProfiles.organizationId, orgId),
+              eq(endUserProfiles.nameModerationState, "pending"),
+            ),
+          )
+          .orderBy(asc(endUserProfiles.id));
       },
       /** `on conflict do nothing`: null when the profile already exists. */
       async insertIfMissing(
