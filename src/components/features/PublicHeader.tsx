@@ -60,7 +60,10 @@ function ViewerActions({ slug }: { slug: string }) {
         trigger={
           <span className="inline-flex items-center gap-1">
             {signingOut ? <Icon name="spinner" /> : null}
-            <Avatar name={viewer.name?.trim() || "You"} />
+            <Avatar name={viewer.name?.trim() ?? ""} />
+            {viewer.name?.trim() ? null : (
+              <span className="sr-only">Your account</span>
+            )}
           </span>
         }
         items={[
