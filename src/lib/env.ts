@@ -34,6 +34,17 @@ const schema = z
     INNGEST_ENV: opt(z.string()),
     // Shrinks the re-check job's backoffs so e2e can watch a re-check (local/CI only).
     MODERATION_RECHECK_BACKOFF_SCALE: opt(z.coerce.number().gt(0).lte(1)),
+    // Sentry (all optional). No DSN: reportError logs to console.error and
+    // Sentry is not initialised. NEXT_PUBLIC_SENTRY_DSN is the same value for
+    // the browser; it is inlined at build time and read statically by
+    // src/instrumentation-client.ts (the browser cannot import this module).
+    SENTRY_DSN: opt(z.string().url()),
+    NEXT_PUBLIC_SENTRY_DSN: opt(z.string().url()),
+    // Build-time only (source-map upload in next.config.ts, which reads them
+    // from process.env because it loads before the app env can be validated).
+    SENTRY_ORG: opt(z.string()),
+    SENTRY_PROJECT: opt(z.string()),
+    SENTRY_AUTH_TOKEN: opt(z.string()),
   })
   .superRefine((e, ctx) => {
     const issue = (path: string, message: string) =>

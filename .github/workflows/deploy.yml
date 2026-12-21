@@ -62,6 +62,11 @@ jobs:
           OPENAI_API_KEY: build-placeholder
           INNGEST_EVENT_KEY: build-placeholder
           INNGEST_SIGNING_KEY: build-placeholder
+          # Sentry source-map upload; optional. Empty when unset, and next.config.ts
+          # then skips the upload (no Sentry placeholders here).
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
         run: vercel build --prod --token="$VERCEL_TOKEN"
 
       # Build first: a failing build stops the release before the database changes.

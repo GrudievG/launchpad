@@ -1,3 +1,5 @@
+import { captureToSentry, sentryActive } from "./sentry";
+
 export type ErrorReporter = (
   err: unknown,
   context: Record<string, unknown>,
@@ -17,14 +19,24 @@ function describe(err: unknown) {
 
 /**
  * Reports an unexpected error that the caller has already handled (fail-open
- * or fail-closed). Never throws. M1.2: one structured console.error line;
- * the last M1.2 task swaps in Sentry.
+ * or fail-closed). Never throws. With SENTRY_DSN set (and Sentry initialised)
+ * the error goes to Sentry with the context as `extra`; otherwise, or if the
+ * SDK throws, it is one structured console.error line.
  */
 export function reportError(
   err: unknown,
   context: Record<string, unknown>,
 ): void {
   if (override) return override(err, context);
+  try {
+    if (sentryActive()) return captureToSentry(err, context);
+  } catch {
+    // Fall through to the console line.
+  }
+  logToConsole(err, context);
+}
+
+function logToConsole(err: unknown, context: Record<string, unknown>): void {
   const entry = { level: "error", error: describe(err) };
   let line: string;
   try {

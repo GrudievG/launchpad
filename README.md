@@ -5,7 +5,7 @@ Public feedback board, roadmap and changelog for software products, plus an admi
 > Status: M1.1 Skeleton is live at https://launchpad.grudievg.dev (auth, organizations, CI/CD). M1.2 (public board: posts, votes, comments, moderation) is implemented on `feat/m1.2-public-board` (PR #13) and not yet released.
 
 ## Stack
-Next.js 16 (App Router, Cache Components, Server Actions, React Compiler) · TypeScript strict · Tailwind + shadcn/ui · Better Auth (magic link, GitHub, Google, organization plugin) · Drizzle + Neon Postgres · Upstash Redis · Resend · Inngest · Vitest · Playwright · pnpm. Deployed on Vercel via GitHub Actions. (Sentry arrives later in M1.2.)
+Next.js 16 (App Router, Cache Components, Server Actions, React Compiler) · TypeScript strict · Tailwind + shadcn/ui · Better Auth (magic link, GitHub, Google, organization plugin) · Drizzle + Neon Postgres · Upstash Redis · Resend · Inngest · Sentry · Vitest · Playwright · pnpm. Deployed on Vercel via GitHub Actions.
 
 ## Local setup
 Requirements: Node.js 24 (same as CI and Vercel), pnpm (`corepack enable` picks up the pinned version), Docker.
