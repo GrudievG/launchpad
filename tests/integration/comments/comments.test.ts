@@ -345,10 +345,26 @@ describe("comments", () => {
     for (const status of ["closed", "shipped"] as const) {
       const post = await makePost(org, null, { status });
       const { comment: c } = await comment(org, user, post.publicId);
+      const stored = async () => {
+        const [row] = await db
+          .select()
+          .from(comments)
+          .where(eq(comments.id, c.id));
+        return row;
+      };
+      expect(await stored()).toMatchObject({
+        postId: post.id,
+        authorId: user.id,
+        deletedAt: null,
+      });
+
       await editComment(org.orgId, user, c.id, "Edited", endUser, {
         moderate: stubModerate(),
       });
+      expect((await stored())?.body).toBe("Edited");
+
       await deleteComment(org.orgId, user, c.id, endUser);
+      expect((await stored())?.deletedAt).toBeInstanceOf(Date);
     }
   });
 
