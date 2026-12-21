@@ -71,6 +71,41 @@ describe("runRules: links from new accounts", () => {
     });
   });
 
+  it.each([
+    "example.com",
+    "https://x.dev/a",
+    "www.foo.org",
+    "bit.ly/x",
+    "foo.io/bar",
+    "see ftp://files.local/a",
+    "go to shop.example.xyz",
+    "my.blog/post-1",
+    "EXAMPLE.COM",
+  ])("MOD-AC-06: %j counts as a link", (text) => {
+    expect(rules(text, { createdAt: hoursAgo(1) }).reasons).toEqual([
+      "new_account_link",
+    ]);
+  });
+
+  it.each([
+    "Next.js",
+    "Vue.js",
+    "README.md",
+    "file.txt",
+    "ends.Then",
+    "a.b",
+    "I love Next.js and Node.js.",
+    "See README.md for details",
+    "Version 1.2.3 is out",
+    "I tried.So it failed",
+    "example.community",
+  ])("MOD-AC-06: %j is prose, not a link", (text) => {
+    expect(rules(text, { createdAt: hoursAgo(1) })).toEqual({
+      flagged: false,
+      reasons: [],
+    });
+  });
+
   it("MOD-AC-06: a link from a user 25 h old is not flagged", () => {
     expect(rules("see example.com", { createdAt: hoursAgo(25) })).toEqual({
       flagged: false,
