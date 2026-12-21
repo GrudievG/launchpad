@@ -478,3 +478,9 @@ Covers M1 specs only; questions for draft stubs (DUP, ASK, IMPORT, GHDRAFT, TRIA
 - Question: where does the true HTTP 308 for merged URLs come from?
 - Options: (a) a proxy (middleware) lookup of merged public ids; (b) a route handler for `/{org}/p/{id}` in front of the page; (c) a redirect table refreshed on merge.
 - Blocks: M1.3 MERGE (decide before merges ship).
+
+### OQ-89 Link-rule false positives for new accounts (found 2026-12-22)
+- Sources: MOD-AC-06 and its implementation note; `src/server/moderation/rules.ts`. A bare domain counts as a link when its TLD is on the allowlist, and some allowlisted TLDs are English words (`it`, `in`, `to`, `so`, `me`, `us`). A lower-case typo with a missing space ("done.it", "tried.so") from an account under 24 h old is held as `pending`. Capitalised sentence starts ("ends.Then") and file names ("Next.js/React") are not links.
+- Known limitation in M1.2: a rules hold has no approve UI until M1.3 (OQ-83), so such a post or comment stays "Awaiting approval".
+- Question: drop word-like TLDs from the allowlist, or rely on M1.3's approve UI?
+- Blocks: M1.3 moderation (revisit together with the approve UI).
