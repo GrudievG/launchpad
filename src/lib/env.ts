@@ -14,6 +14,8 @@ const schema = z
     BETTER_AUTH_URL: opt(z.string().url()),
     VERCEL_ENV: opt(z.enum(["production", "preview", "development"])),
     VERCEL_URL: opt(z.string()),
+    VERCEL_GIT_COMMIT_REF: opt(z.string()),
+    VERCEL_REGION: opt(z.string()),
     GITHUB_CLIENT_ID: req(z.string().min(1)),
     GITHUB_CLIENT_SECRET: req(z.string().min(1)),
     GOOGLE_CLIENT_ID: req(z.string().min(1)),
@@ -25,6 +27,13 @@ const schema = z
     RATE_LIMIT_BACKEND: req(z.enum(["memory", "upstash"])),
     UPSTASH_REDIS_REST_URL: opt(z.string().url()),
     UPSTASH_REDIS_REST_TOKEN: opt(z.string()),
+    MODERATION_PROVIDER: req(z.enum(["openai", "fake"])),
+    OPENAI_API_KEY: opt(z.string()),
+    INNGEST_EVENT_KEY: opt(z.string()),
+    INNGEST_SIGNING_KEY: opt(z.string()),
+    INNGEST_DEV: opt(z.literal("1")),
+    // Shrinks the re-check job's backoffs so e2e can watch a re-check (local/CI only).
+    MODERATION_RECHECK_BACKOFF_SCALE: opt(z.coerce.number().gt(0).lte(1)),
   })
   .superRefine((e, ctx) => {
     const issue = (path: string, message: string) =>
@@ -66,6 +75,26 @@ const schema = z
         issue(
           "UPSTASH_REDIS_REST_TOKEN",
           "required when RATE_LIMIT_BACKEND is 'upstash'",
+        );
+    }
+
+    // MOD-AC-09: the scripted fake classifier never runs on a deployment.
+    if (onVercel && e.MODERATION_PROVIDER === "fake")
+      issue("MODERATION_PROVIDER", "'fake' is not allowed on Vercel");
+    if (e.MODERATION_PROVIDER === "openai" && !e.OPENAI_API_KEY)
+      issue("OPENAI_API_KEY", "required when MODERATION_PROVIDER is 'openai'");
+
+    if (onVercel) {
+      if (e.INNGEST_DEV)
+        issue("INNGEST_DEV", "not allowed on Vercel (local dev server only)");
+      if (!e.INNGEST_EVENT_KEY)
+        issue("INNGEST_EVENT_KEY", "required on Vercel");
+      if (!e.INNGEST_SIGNING_KEY)
+        issue("INNGEST_SIGNING_KEY", "required on Vercel");
+      if (e.MODERATION_RECHECK_BACKOFF_SCALE !== undefined)
+        issue(
+          "MODERATION_RECHECK_BACKOFF_SCALE",
+          "not allowed on Vercel (local/CI tests only)",
         );
     }
   });
