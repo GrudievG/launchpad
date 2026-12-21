@@ -32,4 +32,21 @@ describe("browser Sentry (instrumentation-client)", () => {
 
     expect(out).toEqual({ message: "Failed query: select 1" });
   });
+
+  it("installs a beforeBreadcrumb that drops console breadcrumbs", async () => {
+    vi.stubEnv(
+      "NEXT_PUBLIC_SENTRY_DSN",
+      "https://public@o0.ingest.sentry.io/0",
+    );
+    await import("@/instrumentation-client");
+
+    const { beforeBreadcrumb } = sentry.init.mock.calls[0]![0] as {
+      beforeBreadcrumb: (b: unknown) => unknown;
+    };
+    expect(
+      beforeBreadcrumb({ category: "console", message: "x\nparams: secret" }),
+    ).toBeNull();
+    const click = { category: "ui.click", message: "button" };
+    expect(beforeBreadcrumb(click)).toBe(click);
+  });
 });
