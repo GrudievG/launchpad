@@ -58,6 +58,24 @@ test.describe("primitives on /design", () => {
     );
   });
 
+  test("VOTE-EC-04: the user's vote on a closed post stays pressed and filled, locked", async ({
+    page,
+  }) => {
+    await page.goto("/design");
+    const vote = voteIn(page.getByTestId("vote-voted-closed-md"));
+    await expect(vote).toHaveAttribute("aria-pressed", "true");
+    await expect(vote).toHaveAttribute("aria-disabled", "true");
+    await expect(vote).toHaveAttribute("data-voted", "true");
+    await expect(vote).toHaveAccessibleDescription(
+      "Voting is closed for this idea",
+    );
+    await vote.click({ force: true });
+    await expect(vote).toHaveAttribute("aria-pressed", "true");
+    await expect(vote).toHaveAccessibleName(
+      "Upvote Dark mode for the dashboard, 42 votes",
+    );
+  });
+
   test.describe("reduced motion", () => {
     test.use({ reducedMotion: "reduce" });
 
@@ -84,7 +102,7 @@ test.describe("primitives on /design", () => {
     });
   });
 
-  test("the failing vote reverts and shows the error toast", async ({
+  test("VOTE-AC-03: the failing vote reverts and shows the error toast", async ({
     page,
   }) => {
     await page.goto("/design");

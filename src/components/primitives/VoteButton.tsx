@@ -14,7 +14,12 @@ export type VoteButtonProps = {
   disabledReason?: string;
   /** Closed states (Closed / Shipped / merged) show a lock instead of the arrow. */
   locked?: boolean;
-  /** Adds the `is-error` shake after a failed vote (the caller reverts). */
+  /**
+   * Adds the `is-error` shake after a failed vote (the caller reverts).
+   * Level-triggered: the shake plays when the class is added, so the caller
+   * must set `error` back to false (e.g. on the next click) before setting it
+   * true again; true → true does not replay it.
+   */
   error?: boolean;
   onToggle: () => void;
   /** Pins a visual state for the /design showcase only. */
@@ -49,6 +54,9 @@ export function VoteButton({
 }: VoteButtonProps) {
   const reasonId = useId();
   const disabled = disabledReason !== undefined;
+  // The user's own vote on a now-closed post stays visible, dimmed
+  // (VOTE-EC-04: existing votes stay and keep counting).
+  const votedDisabled = voted && disabled;
   const filled = voted && !disabled;
 
   const button = (
@@ -59,7 +67,7 @@ export function VoteButton({
       aria-disabled={disabled || undefined}
       aria-describedby={disabled ? reasonId : undefined}
       data-force={forceState}
-      data-voted={filled || undefined}
+      data-voted={voted || undefined}
       onClick={disabled ? undefined : onToggle}
       className={[
         "group/vote relative isolate inline-flex shrink-0 flex-col items-center justify-center overflow-hidden rounded-lg border font-mono font-medium tabular-nums outline-none select-none",
@@ -67,9 +75,11 @@ export function VoteButton({
         "focus-visible:ring-ring focus-visible:ring-offset-background focus-visible:ring-2 focus-visible:ring-offset-2",
         "data-[force=focus]:ring-ring data-[force=focus]:ring-offset-background data-[force=focus]:ring-2 data-[force=focus]:ring-offset-2",
         sizeClass[size],
-        disabled
-          ? "bg-subtle text-muted-foreground border-border cursor-not-allowed"
-          : filled
+        votedDisabled
+          ? "border-primary/85 text-primary-foreground bg-card cursor-not-allowed"
+          : disabled
+            ? "bg-subtle text-muted-foreground border-border cursor-not-allowed"
+            : filled
             ? "border-primary text-primary-foreground bg-card cursor-pointer active:scale-[.92]"
             : "border-border bg-card text-foreground hover:bg-brand-soft data-[force=hover]:bg-brand-soft cursor-pointer active:scale-[.92]",
         error ? "is-error" : "",
@@ -79,8 +89,13 @@ export function VoteButton({
       <span
         aria-hidden="true"
         className={[
-          "bg-primary ease-standard group-hover/vote:bg-primary-hover absolute inset-x-0 bottom-0 -z-10 transition-[height,background-color] duration-(--dur-slow)",
-          filled ? "h-full" : "h-0",
+          "ease-standard absolute inset-x-0 bottom-0 -z-10 transition-[height,background-color] duration-(--dur-slow)",
+          // 85% keeps the count at 4.5:1 on the dimmed fill (light theme).
+          votedDisabled
+            ? "bg-primary/85 h-full"
+            : filled
+              ? "bg-primary group-hover/vote:bg-primary-hover h-full"
+              : "bg-primary h-0",
         ].join(" ")}
       />
       <span

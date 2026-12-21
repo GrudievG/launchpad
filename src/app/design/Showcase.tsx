@@ -167,6 +167,24 @@ const voteStates: VoteState[] = [
     ),
   },
   {
+    id: "voted-closed",
+    name: "Voted, voting closed",
+    note: "Own vote kept (VOTE-EC-04): dimmed fill + lock",
+    render: (size, testId) => (
+      <span data-testid={testId} className="inline-flex">
+        <VoteButton
+          title={TITLE}
+          size={size}
+          count={42}
+          voted
+          locked
+          disabledReason="Voting is closed for this idea"
+          onToggle={noop}
+        />
+      </span>
+    ),
+  },
+  {
     id: "banned",
     name: "Banned",
     note: "“You can't vote on this board”",
@@ -302,6 +320,31 @@ function MotionDemo() {
   );
 }
 
+/** Loading = disabled + aria-busy + spinner + "…ing" label, same width. */
+function LoadingDemo() {
+  const [loading, setLoading] = useState(true);
+  return (
+    <div className="flex flex-col gap-3">
+      <div data-testid="loading-buttons" className="flex flex-wrap items-center gap-3">
+        <Button loading={loading} loadingLabel="Posting…">
+          Post idea
+        </Button>
+        <Button variant="destructive" loading={loading} loadingLabel="Deleting…">
+          Delete
+        </Button>
+        <Button variant="secondary" loading={loading}>
+          Save
+        </Button>
+      </div>
+      <Checkbox
+        label="Loading"
+        checked={loading}
+        onCheckedChange={setLoading}
+      />
+    </div>
+  );
+}
+
 function FieldDemo() {
   const [title, setTitle] = useState(TITLE);
   const [details, setDetails] = useState(
@@ -405,12 +448,10 @@ export function Showcase() {
           <Button variant="inverse">Continue</Button>
           <Button variant="ghost">Edit</Button>
           <Button variant="destructive">Delete</Button>
-          <Button loading loadingLabel="Posting…">
-            Post idea
-          </Button>
           <Button disabled>Post idea</Button>
           <Button size="sm">Comment</Button>
         </div>
+        <LoadingDemo />
       </Section>
 
       <Section title="Status badges" id="badges">

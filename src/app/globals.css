@@ -26,6 +26,7 @@
   --inverse: #0e1512;
   --inverse-foreground: #ffffff;
   --destructive: #b42318;
+  --destructive-foreground: #ffffff; /* 6.6:1 on destructive */
   --destructive-soft: #fdecea;
   --warning: #86560f;
   --warning-soft: #fbf1da;
@@ -80,6 +81,7 @@
   --inverse: #e7edea;
   --inverse-foreground: #0c110f;
   --destructive: #f97066;
+  --destructive-foreground: #0c110f; /* 6.8:1 on destructive */
   --destructive-soft: #3a1714;
   --warning: #efc97a;
   --warning-soft: #3a2e12;
@@ -138,6 +140,7 @@
   --color-inverse: var(--inverse);
   --color-inverse-foreground: var(--inverse-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-destructive-soft: var(--destructive-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
