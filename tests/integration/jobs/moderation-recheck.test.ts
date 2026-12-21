@@ -5,6 +5,7 @@ const revalidateTag = vi.hoisted(() => vi.fn());
 vi.mock("next/cache", () => ({ revalidateTag }));
 
 import { moderationRecheck } from "@/jobs/moderation-recheck";
+import { env } from "@/lib/env";
 
 const data = {
   organizationId: "0190e3a0-0000-7000-8000-000000000001",
@@ -59,6 +60,32 @@ describe("moderation-recheck job", () => {
     expect(apply).not.toHaveBeenCalled();
     expect(revalidateTag).not.toHaveBeenCalled();
     expect(result).toEqual({ published: false, attempts: 5 });
+  });
+
+  it("MOD-EC-01: MODERATION_RECHECK_BACKOFF_SCALE multiplies every backoff sleep (e2e/CI only)", async () => {
+    const before = env.MODERATION_RECHECK_BACKOFF_SCALE;
+    env.MODERATION_RECHECK_BACKOFF_SCALE = 0.0005;
+    try {
+      const { ctx, result } = await engine().execute({
+        events,
+        steps: [
+          ...[1, 2, 3, 4, 5].map((n) => ({
+            id: `classify-${n}`,
+            handler: () => "error",
+          })),
+          ...sleeps,
+        ],
+      });
+      expect(vi.mocked(ctx.step.sleep).mock.calls).toEqual([
+        ["backoff-1", 30],
+        ["backoff-2", 90],
+        ["backoff-3", 300],
+        ["backoff-4", 1350],
+      ]);
+      expect(result).toEqual({ published: false, attempts: 5 });
+    } finally {
+      env.MODERATION_RECHECK_BACKOFF_SCALE = before;
+    }
   });
 
   it("MOD-EC-02: re-check stops at the first clean result and applies it", async () => {
