@@ -234,17 +234,17 @@ async function main(): Promise<void> {
 /** Acme's board content; every step is a no-op when it already exists. */
 async function seedBoard(): Promise<void> {
   const { db } = await import("../src/server/db/client");
-  const { organization, user } = await import("../src/server/db/schema");
+  const { endUserProfiles, organization, user } =
+    await import("../src/server/db/schema");
   const { asOrgId, tenant } = await import("../src/server/db/tenant");
   const { setClassifierForTests } =
     await import("../src/server/adapters/moderation");
   const { createPost } = await import("../src/server/posts/create");
   const { setVote } = await import("../src/server/votes/set-vote");
   const { createComment } = await import("../src/server/comments/create");
-  const { recheckAttempt, applyRecheckResult } =
+  const { recheckAttempt, applyRecheckResult, profileRecheck } =
     await import("../src/server/moderation/recheck");
-  const { eq } = await import("drizzle-orm");
-  type RecheckRequested = Parameters<typeof recheckAttempt>[0];
+  const { and, eq } = await import("drizzle-orm");
   type ClassifierResult =
     import("../src/server/adapters/moderation").ClassifierResult;
 
@@ -295,13 +295,6 @@ async function seedBoard(): Promise<void> {
     actors[handle] = row;
   }
 
-  // A new profile's name is checked by a re-check job (MOD-AC-12); the
-  // seed runs that job's steps inline instead of sending events.
-  const rechecks: RecheckRequested[] = [];
-  const queue = (e: RecheckRequested | null) => {
-    if (e) rechecks.push(e);
-  };
-
   let newPosts = 0;
   let newVotes = 0;
   let newComments = 0;
@@ -311,7 +304,6 @@ async function seedBoard(): Promise<void> {
       body: p.body,
       idempotencyKey: p.key,
     });
-    queue(r.profileRecheck);
     if (r.created) newPosts += 1;
     // Votes and comments go in while the post is still `open`; its status
     // is set last, so a later run finds it set and skips this.
@@ -320,7 +312,6 @@ async function seedBoard(): Promise<void> {
 
     for (const voter of p.voters) {
       const v = await setVote(orgId, actors[voter], r.post.publicId, true);
-      queue(v.profileRecheck);
       if (v.changed) newVotes += 1;
     }
     for (const c of p.comments) {
@@ -335,7 +326,6 @@ async function seedBoard(): Promise<void> {
         },
         { isMember: c.by === "seed" },
       );
-      queue(res.profileRecheck);
       if (res.created) newComments += 1;
     }
     if (p.status !== "open")
@@ -345,8 +335,27 @@ async function seedBoard(): Promise<void> {
       });
   }
 
+  // A new profile's name is checked by a re-check job (MOD-AC-12). The seed
+  // runs that job's steps inline (offline, scripted classifier) instead of
+  // sending events, for every Acme profile still pending — also those left
+  // by an earlier run that crashed before this step.
+  const pending = await db
+    .select({
+      id: endUserProfiles.id,
+      name: user.name,
+      updatedAt: user.updatedAt,
+    })
+    .from(endUserProfiles)
+    .innerJoin(user, eq(user.id, endUserProfiles.userId))
+    .where(
+      and(
+        eq(endUserProfiles.organizationId, orgId),
+        eq(endUserProfiles.nameModerationState, "pending"),
+      ),
+    );
   let namesPublished = 0;
-  for (const e of rechecks) {
+  for (const profile of pending) {
+    const e = profileRecheck(orgId, profile.id, profile);
     const result = await recheckAttempt(e, 1);
     if (result === "error" || result === "skip") continue;
     const applied = await applyRecheckResult(e, result, 1);
