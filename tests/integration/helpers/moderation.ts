@@ -1,7 +1,11 @@
 import { and, asc, eq } from "drizzle-orm";
 import { afterEach, vi } from "vitest";
 import { setErrorReporterForTests } from "@/server/adapters/errors";
-import { setJobSenderForTests, type JobSender } from "@/server/adapters/jobs";
+import {
+  setJobSenderForTests,
+  type JobSender,
+  type RecheckRequested,
+} from "@/server/adapters/jobs";
 import { setClassifierForTests } from "@/server/adapters/moderation";
 import { fakeClassifier } from "@/server/adapters/moderation/fake";
 import { db } from "@/server/db/client";
@@ -26,6 +30,28 @@ export function captureEvents(opts: { fail?: boolean } = {}) {
   setJobSenderForTests(async (e) => {
     if (opts.fail) throw new Error("inngest unreachable");
     sent.push(e);
+  });
+  return sent;
+}
+
+export type SentRecheck = {
+  id: string;
+  name: string;
+  data: RecheckRequested;
+};
+
+/**
+ * Captures sent events and awaits `onSend` inside each send, e.g. to read
+ * the DB from another connection at send time (proves the write committed).
+ */
+export function captureEventsWith(
+  onSend: (e: SentRecheck) => Promise<void>,
+): SentRecheck[] {
+  const sent: SentRecheck[] = [];
+  setJobSenderForTests(async (e) => {
+    const event = e as SentRecheck;
+    await onSend(event);
+    sent.push(event);
   });
   return sent;
 }

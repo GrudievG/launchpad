@@ -41,7 +41,7 @@ type Action<T> = (
   rawInput: unknown,
 ) => Promise<ActionResult<T>>;
 
-function toResult(e: DomainError): ActionResult<never> {
+export function toResult(e: DomainError): ActionResult<never> {
   let fieldErrors: Record<string, string> | undefined;
   if (e instanceof ValidationError) fieldErrors = e.fieldErrors;
   else if (e instanceof ConflictError) fieldErrors = { [e.field]: e.message };
@@ -55,7 +55,7 @@ function toResult(e: DomainError): ActionResult<never> {
   };
 }
 
-function fieldErrorsOf(error: z.ZodError): Record<string, string> {
+export function fieldErrorsOf(error: z.ZodError): Record<string, string> {
   const out: Record<string, string> = {};
   for (const issue of error.issues) {
     const key = issue.path.join(".");
