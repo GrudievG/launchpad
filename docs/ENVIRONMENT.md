@@ -24,6 +24,9 @@ Values never go in this file or in git. The app reads env only through `src/lib/
 | `INNGEST_DEV` | — | `1` | Local and CI only: the SDK talks to the Inngest dev server (`http://localhost:8288`) and skips signature checks. Refused on Vercel. |
 | `MODERATION_RECHECK_BACKOFF_SCALE` | — | number in (0, 1] | Local/CI tests only: multiplies the moderation re-check backoffs so e2e can watch a re-check. Refused on Vercel. |
 | `INNGEST_ENV` | previews | branch name | Inngest branch environment of a preview. `preview.yml` passes the PR's head branch at build and deploy (the project isn't connected to Git, so Vercel's `VERCEL_GIT_COMMIT_REF` is empty). Required on previews, refused in production. Don't set it in the Vercel dashboard. |
+| `SENTRY_DSN` | — | Sentry DSN (URL) | Server error reporting. Unset: `reportError` writes one structured `console.error` line and Sentry is never initialised (uncaught request errors are still logged by Next). Not a secret — don't mark it Sensitive (`vercel pull` would hide it and build-time validation would fail). |
+| `NEXT_PUBLIC_SENTRY_DSN` | — | same value as `SENTRY_DSN` | Browser error reporting. **Inlined at build time**: it must be set in Vercel *before* the build; `vercel pull` delivers it to the Actions build because it is not Sensitive. Changing it needs a rebuild. Unset: Sentry is never initialised in the browser. Read directly in `src/instrumentation-client.ts` (the browser can't import `env.ts`). |
+| `SENTRY_ORG` / `SENTRY_PROJECT` / `SENTRY_AUTH_TOKEN` | — | Sentry org slug / project slug / org auth token | Build time only: source-map upload by `withSentryConfig` in `next.config.ts` (which reads them from `process.env`, since it loads before the app env). The upload runs only when all three are set; otherwise it is skipped silently and stack traces in Sentry stay minified. Set in GitHub Actions, not Vercel (see below). |
 | `VERCEL_ENV`, `VERCEL_URL` | — | set by Vercel | Never set these in Vercel or `.env.local`. Exception: `preview.yml` sets them for the `vercel build` step only (placeholder `VERCEL_URL`) so build-time env validation passes; the deployment gets the real values from Vercel at runtime. |
 
 Vercel variables marked **Sensitive** (`BETTER_AUTH_SECRET`, `UPSTASH_*`, `OPENAI_API_KEY`; the `INNGEST_*` keys get placeholders too in case the integration stores them as Sensitive) are not returned by `vercel pull`, so `preview.yml` gives the build step placeholders for them. They are only validated at build time; the deployment reads the real values at runtime. If you mark another validated variable Sensitive, add a placeholder for it there too.
@@ -75,6 +78,8 @@ Unit, integration and e2e tests set their own dummy env in `vitest.config.ts` / 
 | Repo → Secrets | secret | `VERCEL_AUTOMATION_BYPASS_SECRET` | `preview.yml` (Sync Inngest app): Vercel → Deployment Protection → Protection Bypass for Automation; the same value as the Inngest integration's deployment protection key |
 | Repo → Variables | variable | `NEON_PROJECT_ID` | `preview.yml` |
 | Repo → Variables | variable | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | `preview.yml`, `deploy.yml` |
+| Repo → Secrets | secret | `SENTRY_AUTH_TOKEN` | `preview.yml`, `deploy.yml` Build step (source-map upload). Optional: unset → no upload. Org auth token (scope: project releases / source maps). |
+| Repo → Variables | variable | `SENTRY_ORG`, `SENTRY_PROJECT` | `preview.yml`, `deploy.yml` Build step. Optional: unset → no upload. |
 | Environment `production` → Secrets | secret | `DATABASE_URL` | `deploy.yml` release job (migrate step) — Neon main branch, **direct** URL |
 | Environment `production` → Required reviewers | protection rule | repo owner | Pauses `deploy.yml`'s single release job until approved, so a release needs one approval. Leave "Prevent self-review" off while there is a single reviewer. |
 
@@ -100,6 +105,8 @@ The project is **not connected** to the Git repo (`vercel.json` disables Git dep
 | `OPENAI_API_KEY` | `launchpad-preview` key (Sensitive) | `launchpad-production` key (Sensitive) |
 | `INNGEST_EVENT_KEY` / `INNGEST_SIGNING_KEY` | set by the Inngest integration | set by the Inngest integration |
 | `INNGEST_DEV`, `MODERATION_RECHECK_BACKOFF_SCALE` | **don't set** | **don't set** |
+| `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` | optional, same DSN for both (not Sensitive) | optional, same DSN for both (not Sensitive) |
+| `SENTRY_ORG` / `SENTRY_PROJECT` / `SENTRY_AUTH_TOKEN` | **don't set** — the build runs in GitHub Actions, which passes them from repo secrets/variables | **don't set** |
 
 ## OAuth callback URLs
 
