@@ -35,14 +35,14 @@ Out: voting (VOTE — except triggering the author auto-vote) · comments (COMME
 - POST-EC-05 Draft saved for org A never appears on org B's board (localStorage key by org slug).
 - POST-EC-06 Author tries to delete a post that has other voters → rejected; only admins can hide it **[default]** (hiding ships in M1.3).
 - POST-EC-07 Banned end user submits a post (including an auto-submitted draft) → rejected with "You can't post on the {org} board. Your draft stays in this browser."; draft kept locally. **[decided — OQ-29]**
-- POST-EC-08 Posting rate limit (5 posts per user per hour) exceeded → rejected with a "slow down" message; draft kept. **[decided — OQ-34]**
+- POST-EC-08 Posting rate limit (5 per user per hour; creating and editing a post share one per-user bucket, so each edit counts as a post) exceeded → rejected with "You're posting too fast…"; draft or edit text kept. **[decided — OQ-34; edits share the bucket — 2026-12-21]**
 - POST-EC-09 Visitor starts a draft in browser A but opens the magic link in browser B → B has no draft; user lands on the board signed in; A still holds the draft and auto-submits once A is signed in. **[decided — OQ-35]**
 - POST-EC-10 `public_id` of another org's post under this org's slug → 404 (ORG-EC-06).
 - POST-EC-11 Author account deleted → post stays, author shown as "Deleted user"; nobody can edit or delete it as author.
 - POST-EC-12 Merged post URL → redirect to target (MERGE-AC-02).
 - POST-EC-13 Moderation decides pending on an auto-submitted draft → author sees the post page with the "Awaiting approval" banner, not an error.
 - POST-EC-14 Edit submitted after an admin changed the status (race) → server re-checks the edit lock and rejects.
-- POST-EC-15 Rate limiter unavailable (Upstash error or 2 s timeout) → posting fails open: the error is reported to Sentry and the post is created (moderation still runs). **[decided — OQ-34]**
+- POST-EC-15 Rate limiter unavailable (Upstash error or 2 s timeout) → posting and editing fail open: the error is reported to Sentry and the post is created or updated (moderation still runs). **[decided — OQ-34]**
 - POST-EC-16 Banned author edits or deletes their own post → rejected. **[decided — OQ-29]**
 - POST-EC-17 Workspace member (any role) opens a held post by URL → sees it with an "Awaiting approval" / "Hidden" panel and no moderation buttons in M1.2 (approve/hide ship in M1.3). **[decided — OQ-83]**
 - POST-EC-19 Author tries to delete their post (even as the sole voter) after anyone else commented on it, official replies included → rejected ("Only the team can remove this idea now."); the author's own comments are deleted with the post. **[decided — Gleb 2026-12-20, extends OQ-30]**
@@ -72,7 +72,7 @@ Board: empty ("No ideas yet"), loading skeleton, filtered-empty ("No posts with 
 ## Notifications / jobs / rate limits
 - No emails on create. Author subscribed for later NOTIFY emails.
 - Moderation re-check job may change `moderation_state` later (MOD).
-- Rate limit: 5 posts per user per hour, fail open (EC-08, EC-15).
+- Rate limit: 5 posts or post edits per user per hour (one shared bucket), fail open (EC-08, EC-15).
 
 ## Open questions
 None open. Decided: OQ-17, OQ-19, OQ-29 … OQ-35, OQ-83, OQ-84.

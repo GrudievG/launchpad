@@ -9,6 +9,7 @@ import { boardTag, orgTag, postTag } from "@/lib/cache-tags";
 import { db } from "@/server/db/client";
 import { comments, endUserProfiles } from "@/server/db/schema";
 import { contentVersion } from "@/server/moderation/version";
+import { setRateLimiterForTests } from "@/server/adapters/rate-limit";
 import { denyRateLimits, signInAs, storedUser } from "../helpers/actors";
 import {
   addMember,
@@ -472,5 +473,60 @@ describe("editCommentCore / deleteCommentCore", () => {
         }),
       );
     }
+  });
+});
+
+describe("editCommentCore rate limit (shares the comment bucket)", () => {
+  it("COMMENT-EC-07: editing a comment consumes the comment rate limit (20 per 10 minutes, shared with commenting)", async () => {
+    const org = await makeOrg({ moderationMode: "off" });
+    const post = await makePost(org, await makeUser(), { commentCount: 1 });
+    const { h, user } = await signInAs("a@x.com");
+    const c = await makeComment(org, post, user);
+    const edit = (n: number) =>
+      editCommentCore(h, { orgSlug: org.slug, commentId: c.id, body: `E${n}` });
+    for (let n = 1; n <= 20; n++) expect((await edit(n)).ok).toBe(true);
+
+    expect(await edit(21)).toEqual(
+      expect.objectContaining({
+        ok: false,
+        error: {
+          code: "rate_limited",
+          message: "You're commenting too fast. Try again in a few minutes.",
+        },
+      }),
+    );
+    // Same per-user bucket: a new comment is now limited too.
+    expect(
+      await createCommentCore(h, {
+        orgSlug: org.slug,
+        publicId: post.publicId,
+        body: "Another",
+        idempotencyKey: key(9),
+        official: false,
+      }),
+    ).toEqual(
+      expect.objectContaining({
+        ok: false,
+        error: expect.objectContaining({ code: "rate_limited" }),
+      }),
+    );
+  });
+
+  it("COMMENT-EC-07: editing a comment fails open when the limiter is unavailable", async () => {
+    const org = await makeOrg({ moderationMode: "off" });
+    const post = await makePost(org, await makeUser(), { commentCount: 1 });
+    const { h, user } = await signInAs("a@x.com");
+    const c = await makeComment(org, post, user);
+    setRateLimiterForTests({
+      limit: async () => {
+        throw new Error("limiter down");
+      },
+    });
+    const res = await editCommentCore(h, {
+      orgSlug: org.slug,
+      commentId: c.id,
+      body: "Edited",
+    });
+    expect(res.ok).toBe(true);
   });
 });
