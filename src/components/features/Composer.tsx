@@ -1,11 +1,20 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useReducer, useRef, type FormEvent } from "react";
 import { createPostAction } from "@/actions/posts";
 import { Alert, Button, Field, Icon } from "@/components/primitives";
-import { clearDraft, loadDraft, saveDraft, type Draft } from "@/lib/draft";
+import { clearDraft, loadDraft, saveDraft } from "@/lib/draft";
 import { cleanText } from "@/lib/text";
+import {
+  composerReducer,
+  draftOf,
+  initialComposer,
+  outcomeOf,
+  type ComposerAction,
+  type ComposerState,
+  type FieldErrors,
+} from "./composer-state";
 import { useViewer, type ViewerState } from "./ViewerContext";
 
 // Copy: UI spec "Composer states" and POST-EC-02 / OQ-84.
@@ -14,10 +23,7 @@ const TITLE_MAX = "Shorten the title to 120 characters.";
 const BODY_MAX = "Shorten the details to 5,000 characters.";
 const NAME_MIN = "Enter a name.";
 const NAME_MAX = "Shorten the name to 50 characters.";
-const GENERIC = "Couldn't post your idea. Your draft stays in this browser.";
 
-type Notice = { tone: "warning" | "error"; message: string };
-type FieldErrors = { title?: string; body?: string; displayName?: string };
 type Props = { slug: string; orgName: string };
 
 /**
@@ -25,6 +31,7 @@ type Props = { slug: string; orgName: string };
  * one-line input with "Continue" that expands in place. The draft lives in
  * localStorage per org (POST-AC-05); a signed-out submit keeps it and
  * returns here after sign-in to post it with the same idempotency key.
+ * State transitions live in composer-state.ts.
  */
 export function Composer(props: Props) {
   return (
@@ -68,17 +75,12 @@ function Hint() {
   );
 }
 
-function validate(
-  title: string,
-  body: string,
-  name: string,
-  viewer: ViewerState,
-): FieldErrors {
-  const t = cleanText(title).length;
-  const n = cleanText(name).length;
+function validate(s: ComposerState, viewer: ViewerState): FieldErrors {
+  const t = cleanText(s.title).length;
+  const n = cleanText(s.name).length;
   return {
     title: t < 3 ? TITLE_MIN : t > 120 ? TITLE_MAX : undefined,
-    body: cleanText(body).length > 5000 ? BODY_MAX : undefined,
+    body: cleanText(s.body).length > 5000 ? BODY_MAX : undefined,
     displayName:
       viewer.signedIn && viewer.needsName
         ? n < 1
@@ -94,49 +96,38 @@ function ComposerForm({ slug, orgName }: Props) {
   const viewer = useViewer();
   const router = useRouter();
   const titleRef = useRef<HTMLDivElement>(null);
-
-  const [expanded, setExpanded] = useState(false);
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [name, setName] = useState("");
-  // One idempotency key per draft (POST-EC-01), made on the first save.
-  const keyRef = useRef("");
-  const [touched, setTouched] = useState({ title: false, name: false });
-  // "auto" = state #8 (posting the draft saved before sign-in).
-  const [phase, setPhase] = useState<"idle" | "submitting" | "auto">("idle");
-  const [notice, setNotice] = useState<Notice | null>(null);
-  const [serverErrors, setServerErrors] = useState<FieldErrors>({});
-  const [autoTitle, setAutoTitle] = useState("");
+  const [state, dispatch] = useReducer(composerReducer, initialComposer);
+  const { title, body, name, expanded, phase, notice, serverErrors, touched } =
+    state;
 
   const banned = viewer.signedIn && viewer.banned;
   const busy = phase !== "idle";
-  const errors = validate(title, body, name, viewer);
+  const errors = validate(state, viewer);
   const valid = !errors.title && !errors.body && !errors.displayName;
   const hasContent = title !== "" || body !== "";
 
-  const draft = (over: Partial<Draft> = {}): Draft => {
-    keyRef.current ||= crypto.randomUUID();
-    return {
-      title,
-      body,
-      idempotencyKey: keyRef.current,
-      submitRequested: false,
-      ...over,
+  /** Edits title/body and saves the resulting draft (POST-AC-05). */
+  function edit(field: "title" | "body", value: string) {
+    const action: ComposerAction = {
+      type: "edit",
+      field,
+      value,
+      newKey: crypto.randomUUID(),
     };
-  };
-
-  function persist(next: { title: string; body: string }) {
-    if (next.title === "" && next.body === "") {
-      clearDraft(slug);
-      return;
-    }
-    saveDraft(slug, draft(next));
+    const next = composerReducer(state, action);
+    dispatch(action);
+    if (next.title === "" && next.body === "") clearDraft(slug);
+    else saveDraft(slug, draftOf(next));
   }
 
-  async function submit(d: Draft, mode: "manual" | "auto") {
-    setPhase(mode === "auto" ? "auto" : "submitting");
-    setNotice(null);
-    setServerErrors({});
+  async function submit(from: ComposerState, mode: "manual" | "auto") {
+    const action: ComposerAction = {
+      type: "submit",
+      mode,
+      newKey: crypto.randomUUID(),
+    };
+    const d = draftOf(composerReducer(from, action));
+    dispatch(action);
     let r: Awaited<ReturnType<typeof createPostAction>> | null;
     try {
       r = await createPostAction({
@@ -144,82 +135,66 @@ function ComposerForm({ slug, orgName }: Props) {
         title: d.title,
         body: d.body,
         idempotencyKey: d.idempotencyKey,
-        ...(viewer.needsName ? { displayName: name } : {}),
+        ...(viewer.needsName ? { displayName: from.name } : {}),
       });
     } catch {
       r = null;
     }
-    if (r?.ok) {
-      // POST-AC-05: posted, so the draft goes; the post page is next
-      // (published or "Awaiting approval", POST-EC-13).
+    const outcome = outcomeOf(r);
+    if (outcome.kind === "posted") {
+      // POST-AC-05: posted, so the draft goes and the composer resets (a
+      // kept-mounted route must not show "Posting…" or reuse the key);
+      // the post page is next (published or "Awaiting approval", POST-EC-13).
+      dispatch({ type: "posted" });
       clearDraft(slug);
-      router.push(r.data.redirectTo);
+      router.push(outcome.redirectTo);
       return;
     }
-    setPhase("idle");
-    setExpanded(true);
-    if (!r) return setNotice({ tone: "error", message: GENERIC });
-    const { code, message, fieldErrors = {} } = r.error;
-    if (code === "unauthorized") {
+    if (outcome.kind === "sign-in") {
       // Signed out meanwhile: same path as a signed-out submit.
+      dispatch({ type: "failed", notice: null, serverErrors: {} });
       saveDraft(slug, { ...d, submitRequested: true });
       router.push(`/login?returnTo=/${slug}`);
       return;
     }
-    if (code === "rate_limited") return setNotice({ tone: "warning", message }); // state #5
-    if (code === "forbidden") return setNotice({ tone: "error", message }); // #6
-    if (code === "invalid") {
-      const { title: t, body: b, displayName } = fieldErrors;
-      setServerErrors({ title: t, body: b, displayName });
-      setTouched({ title: true, name: true });
-      const other = Object.entries(fieldErrors).find(
-        ([k]) => !["title", "body", "displayName"].includes(k),
-      );
-      if (other) setNotice({ tone: "error", message: other[1] });
-      return;
-    }
-    setNotice({ tone: "error", message: GENERIC });
+    dispatch({ type: "failed", ...outcome }); // states #5 / #6 / fields
   }
 
   // On mount: restore this board's draft; back from sign-in with a
-  // requested submit → post it (state #8), or ask for a name first
-  // (state #3, POST-EC-18). Runs once; the key makes a repeat harmless.
+  // requested submit → post it (state #8), or ask for a name first (state
+  // #3, POST-EC-18), or show the ban (state #6) without a request. Runs
+  // once; the key makes a repeat harmless.
   const restored = useRef(false);
   useEffect(() => {
     if (restored.current) return;
     restored.current = true;
     const saved = loadDraft(slug);
     if (!saved) return;
-    /* eslint-disable react-hooks/set-state-in-effect -- one-time restore from localStorage, unavailable during SSR */
-    setTitle(saved.title);
-    setBody(saved.body);
-    keyRef.current = saved.idempotencyKey;
-    if (!saved.submitRequested || !viewer.signedIn) return;
-    const d = { ...saved, submitRequested: false };
-    saveDraft(slug, d);
-    setExpanded(true);
-    if (viewer.needsName) return;
-    setAutoTitle(saved.title);
-    void submit(d, "auto");
-    /* eslint-enable react-hooks/set-state-in-effect */
+    const auto = saved.submitRequested && viewer.signedIn;
+    const draft = { ...saved, submitRequested: false };
+    if (auto) saveDraft(slug, draft);
+    const restore: ComposerAction = { type: "restore", draft, expand: auto };
+    dispatch(restore);
+    if (!auto || viewer.needsName || viewer.banned) return;
+    void submit(composerReducer(initialComposer, restore), "auto");
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount only
   }, []);
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
-    setTouched({ title: true, name: true });
+    dispatch({ type: "touch", field: "all" });
     if (!valid || busy || banned) return;
     if (!viewer.signedIn) {
       // POST-AC-05: keep the draft, sign in, come back to this board.
-      saveDraft(slug, draft({ submitRequested: true }));
+      saveDraft(slug, draftOf(state, true));
       router.push(`/login?returnTo=/${slug}`);
       return;
     }
-    void submit(draft(), "manual");
+    void submit(state, "manual");
   }
 
   function expand() {
-    setExpanded(true);
+    dispatch({ type: "expand" });
     titleRef.current?.querySelector("input")?.focus();
   }
 
@@ -240,7 +215,7 @@ function ComposerForm({ slug, orgName }: Props) {
         {phase === "auto" ? (
           <div className="mb-4">
             <Alert tone="info">
-              Welcome back — posting your saved idea “{autoTitle}”…
+              Welcome back — posting your saved idea “{title}”…
             </Alert>
           </div>
         ) : notice ? (
@@ -263,14 +238,10 @@ function ComposerForm({ slug, orgName }: Props) {
               label={expanded ? "Title" : "Share an idea"}
               name="title"
               value={title}
-              onChange={(v) => {
-                setTitle(v);
-                setServerErrors((s) => ({ ...s, title: undefined }));
-                persist({ title: v, body });
-              }}
-              onFocus={() => setExpanded(true)}
+              onChange={(v) => edit("title", v)}
+              onFocus={() => dispatch({ type: "expand" })}
               onBlur={() =>
-                title !== "" && setTouched((t) => ({ ...t, title: true }))
+                title !== "" && dispatch({ type: "touch", field: "title" })
               }
               placeholder="Your idea in one line"
               autoComplete="off"
@@ -307,11 +278,7 @@ function ComposerForm({ slug, orgName }: Props) {
                 label="Details"
                 name="body"
                 value={body}
-                onChange={(v) => {
-                  setBody(v);
-                  setServerErrors((s) => ({ ...s, body: undefined }));
-                  persist({ title, body: v });
-                }}
+                onChange={(v) => edit("body", v)}
                 readOnly={busy}
                 max={5000}
                 help="Markdown supported · optional"
@@ -324,14 +291,15 @@ function ComposerForm({ slug, orgName }: Props) {
                     label="Your name on the board"
                     name="displayName"
                     value={name}
-                    onChange={(v) => {
-                      setName(v);
-                      setServerErrors((s) => ({
-                        ...s,
-                        displayName: undefined,
-                      }));
-                    }}
-                    onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+                    onChange={(v) =>
+                      dispatch({
+                        type: "edit",
+                        field: "name",
+                        value: v,
+                        newKey: "",
+                      })
+                    }
+                    onBlur={() => dispatch({ type: "touch", field: "name" })}
                     placeholder="e.g. Maya Chen"
                     autoComplete="name"
                     readOnly={busy}
@@ -355,7 +323,7 @@ function ComposerForm({ slug, orgName }: Props) {
                     type="button"
                     variant="ghost"
                     disabled={busy}
-                    onClick={() => setExpanded(false)}
+                    onClick={() => dispatch({ type: "collapse" })}
                   >
                     Cancel
                   </Button>
