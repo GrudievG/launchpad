@@ -1,6 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
 import { env } from "@/lib/env";
-import { scrubSentryEvent } from "@/lib/scrub-error";
+import { dropConsoleBreadcrumb, scrubSentryEvent } from "@/lib/scrub-error";
 import { sentryDataCollection } from "@/lib/sentry-data-collection";
 
 /**
@@ -18,6 +18,8 @@ export function initSentryServer(): void {
     // Query params (user data) out of messages, including those reported by
     // onRequestError / captureRequestError.
     beforeSend: scrubSentryEvent,
+    // Console breadcrumbs carry raw logged errors (params, pg detail).
+    beforeBreadcrumb: dropConsoleBreadcrumb,
     // Errors only: no tracing (Inngest also loads OpenTelemetry).
     tracesSampleRate: 0,
   });
