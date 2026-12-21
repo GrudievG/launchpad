@@ -22,6 +22,12 @@ export type VoteButtonProps = {
    */
   error?: boolean;
   onToggle: () => void;
+  /**
+   * Not ready yet (the viewer is still loading): disabled look, aria-busy,
+   * no tooltip reason and no click handler, so a click is never silently
+   * swallowed by a control that looks ready.
+   */
+  busy?: boolean;
   /** Pins a visual state for the /design showcase only. */
   forceState?: "hover" | "focus";
 };
@@ -50,10 +56,12 @@ export function VoteButton({
   locked = false,
   error = false,
   onToggle,
+  busy = false,
   forceState,
 }: VoteButtonProps) {
   const reasonId = useId();
-  const disabled = disabledReason !== undefined;
+  const hasReason = disabledReason !== undefined;
+  const disabled = hasReason || busy;
   // The user's own vote on a now-closed post stays visible, dimmed
   // (VOTE-EC-04: existing votes stay and keep counting).
   const votedDisabled = voted && disabled;
@@ -65,7 +73,8 @@ export function VoteButton({
       aria-pressed={voted}
       aria-label={voteLabel(title, count)}
       aria-disabled={disabled || undefined}
-      aria-describedby={disabled ? reasonId : undefined}
+      aria-busy={busy || undefined}
+      aria-describedby={hasReason ? reasonId : undefined}
       data-force={forceState}
       data-voted={voted || undefined}
       onClick={disabled ? undefined : onToggle}
@@ -80,14 +89,15 @@ export function VoteButton({
           : disabled
             ? "bg-subtle text-muted-foreground border-border cursor-not-allowed"
             : filled
-            ? "border-primary text-primary-foreground bg-card cursor-pointer active:scale-[.92]"
-            : "border-border bg-card text-foreground hover:bg-brand-soft data-[force=hover]:bg-brand-soft cursor-pointer active:scale-[.92]",
+              ? "border-primary text-primary-foreground bg-card cursor-pointer active:scale-[.92]"
+              : "border-border bg-card text-foreground hover:bg-brand-soft data-[force=hover]:bg-brand-soft cursor-pointer active:scale-[.92]",
         error ? "is-error" : "",
       ].join(" ")}
     >
       {/* Fill layer: height 0 → 100% when voted. */}
       <span
         aria-hidden="true"
+        data-vote-fill=""
         className={[
           "ease-standard absolute inset-x-0 bottom-0 -z-10 transition-[height,background-color] duration-(--dur-slow)",
           // 85% keeps the count at 4.5:1 on the dimmed fill (light theme).
@@ -111,7 +121,7 @@ export function VoteButton({
     </button>
   );
 
-  if (!disabled) return button;
+  if (!hasReason) return button;
   return (
     <>
       <Tooltip content={disabledReason}>{button}</Tooltip>

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   activityOf,
   createBoard,
@@ -23,16 +23,13 @@ const actionDone = (page: Page) =>
   );
 
 /**
- * Waits until the page's viewer layer has streamed in: the header shows the
- * user menu (or "Sign in"). Until then the vote buttons are the look-alike
- * Suspense fallback, which ignores clicks (design D2).
+ * Waits until this vote button is the real control: while the viewer
+ * streams in, VoteControl renders it aria-busy and aria-disabled (design D2).
  */
-const viewerReady = (page: Page, menu: string | null) =>
-  expect(
-    menu === null
-      ? page.getByRole("banner").getByRole("link", { name: "Sign in" })
-      : page.getByRole("banner").getByRole("button", { name: menu }),
-  ).toBeVisible();
+const voteReady = async (vote: Locator) => {
+  await expect(vote).not.toHaveAttribute("aria-busy", "true");
+  await expect(vote).not.toHaveAttribute("aria-disabled", "true");
+};
 
 const voteOn = (page: Page, title: string) =>
   page.getByRole("button", { name: new RegExp(`^Upvote ${title}, `) });
@@ -70,8 +67,8 @@ test("POST-AC-04 / VOTE-AC-01 / COMMENT-AC-02: a new magic-link user posts (ente
   // VOTE-AC-01: vote on another post; the count moves at once and sticks.
   await page.getByRole("link", { name: "← All ideas" }).click();
   await expect(page).toHaveURL(new RegExp(`/${board.slug}$`));
-  await viewerReady(page, "Maya Chen");
   const vote = voteOn(page, "Existing idea");
+  await voteReady(vote);
   await expect(vote).toHaveAccessibleName("Upvote Existing idea, 1 vote");
   const saved = actionDone(page);
   await vote.click();
@@ -118,8 +115,8 @@ test('VOTE-AC-03 / VOTE-EC-09: the post\'s status is set to shipped in the DB af
 
   await page.goto(`/login?returnTo=/${board.slug}`);
   await signInViaOutbox(page, email);
-  await viewerReady(page, "Sam Voter");
   const vote = voteOn(page, "Export to CSV");
+  await voteReady(vote);
   await expect(vote).toHaveAttribute("aria-pressed", "false");
   await expect(vote).not.toHaveAttribute("aria-disabled", "true");
 
@@ -144,7 +141,7 @@ test('VOTE-AC-10: signed-out vote click → /login?returnTo=…; after sign-in, 
   await createUser(email, "Vic Visitor");
 
   await page.goto(`/${board.slug}?sort=new`);
-  await viewerReady(page, null);
+  await voteReady(voteOn(page, "Dark mode"));
   await voteOn(page, "Dark mode").click();
   await expect(page).toHaveURL(
     (url) =>
@@ -158,8 +155,8 @@ test('VOTE-AC-10: signed-out vote click → /login?returnTo=…; after sign-in, 
       url.pathname === `/${board.slug}` &&
       url.searchParams.get("sort") === "new",
   );
-  await viewerReady(page, "Vic Visitor");
   const vote = voteOn(page, "Dark mode");
+  await voteReady(vote);
   await expect(vote).toHaveAttribute("aria-pressed", "false");
   await expect(vote).toHaveAccessibleName("Upvote Dark mode, 1 vote");
   // Let any (wrong) auto-apply settle before asserting its absence.
@@ -181,15 +178,22 @@ test.describe("reduced motion", () => {
 
     await page.goto(`/login?returnTo=/${board.slug}`);
     await signInViaOutbox(page, email);
-    await viewerReady(page, "Cal Calm");
     const vote = voteOn(page, "Slack alerts");
+    await voteReady(vote);
     await vote.click();
     await expect(vote).toHaveAttribute("aria-pressed", "true");
     await expect(vote).toHaveAttribute("data-voted", "true");
     await expect(vote).toHaveAccessibleName("Upvote Slack alerts, 2 votes");
 
-    // The fill layer is at full height right away (no 320ms rise).
-    const fill = vote.locator("span").first();
+    // Under reduce the fill layer's transition is instant (globals.css sets
+    // 1ms; the default is --dur-slow), and it is at full height at once.
+    const fill = vote.locator("[data-vote-fill]");
+    const durations = await fill.evaluate((el) =>
+      getComputedStyle(el)
+        .transitionDuration.split(",")
+        .map((d) => parseFloat(d) * (d.trim().endsWith("ms") ? 0.001 : 1)),
+    );
+    expect(Math.max(...durations)).toBeLessThanOrEqual(0.001);
     const [fillHeight, buttonHeight] = await Promise.all([
       fill.evaluate((el) => el.getBoundingClientRect().height),
       vote.evaluate((el) => el.getBoundingClientRect().height),

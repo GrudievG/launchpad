@@ -39,10 +39,11 @@ type Props = {
 
 /**
  * The vote button of a board row or the post page. Waits for the viewer;
- * until then it looks default (design D2).
+ * until then it shows the count, disabled and aria-busy, so it never looks
+ * ready while a click would do nothing (design D2).
  */
 export function VoteControl(props: Props) {
-  const { post, size, held } = props;
+  const { post, size } = props;
   return (
     <Suspense
       fallback={
@@ -51,7 +52,7 @@ export function VoteControl(props: Props) {
           title={post.title}
           count={post.voteCount}
           voted={false}
-          disabledReason={held ? AWAITING : undefined}
+          busy
           onToggle={() => {}}
         />
       }
