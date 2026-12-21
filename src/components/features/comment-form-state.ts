@@ -24,6 +24,12 @@ export type CommentFormState = {
   notice: Notice | null;
   serverErrors: CommentFieldErrors;
   touched: boolean;
+  /**
+   * What was last sent with `key` (null = the key was never sent). Changing
+   * the text after that starts a new draft with a new key: if the earlier
+   * request did commit, its key would otherwise swallow the edit.
+   */
+  sent: { body: string; official: boolean } | null;
 };
 
 export const initialCommentForm: CommentFormState = {
@@ -35,12 +41,26 @@ export const initialCommentForm: CommentFormState = {
   notice: null,
   serverErrors: {},
   touched: false,
+  sent: null,
 };
+
+/** The key for the draft `next`: a fresh one once it differs from `sent`. */
+function keyFor(
+  s: CommentFormState,
+  next: { body: string; official: boolean },
+  newKey: string,
+): Pick<CommentFormState, "key" | "sent"> {
+  const changed =
+    s.sent !== null &&
+    (s.sent.body !== next.body || s.sent.official !== next.official);
+  if (changed) return { key: newKey, sent: null };
+  return { key: s.key || newKey, sent: s.sent };
+}
 
 export type CommentFormAction =
   /** `newKey` is used only when the draft has no key yet. */
   | { type: "edit"; field: "body" | "name"; value: string; newKey: string }
-  | { type: "official"; value: boolean }
+  | { type: "official"; value: boolean; newKey: string }
   | { type: "submit"; newKey: string }
   | { type: "posted" }
   | {
@@ -64,16 +84,24 @@ export function commentFormReducer(
       return {
         ...s,
         body: a.value,
-        key: s.key || a.newKey,
+        ...keyFor(s, { body: a.value, official: s.official }, a.newKey),
         serverErrors: errors,
       };
     }
     case "official":
-      return { ...s, official: a.value };
+      // Same rule as the text; the key may still be "" (nothing typed yet).
+      return {
+        ...s,
+        official: a.value,
+        ...(s.sent
+          ? keyFor(s, { body: s.body, official: a.value }, a.newKey)
+          : {}),
+      };
     case "submit":
       return {
         ...s,
         key: s.key || a.newKey,
+        sent: { body: s.body, official: s.official },
         phase: "submitting",
         notice: null,
         serverErrors: {},

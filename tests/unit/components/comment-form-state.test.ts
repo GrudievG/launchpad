@@ -37,6 +37,29 @@ describe("comment form state", () => {
     expect(run(after, type("Second", "key-2")).key).toBe("key-2");
   });
 
+  it("COMMENT-EC-08: after a failed submit, changing the text starts a new draft with a fresh key", () => {
+    const failed = run(
+      initialCommentForm,
+      type("First", "key-1"),
+      { type: "submit", newKey: "unused" },
+      { type: "failed", notice: null, serverErrors: {} },
+    );
+    // Edited after the failure: a new draft, so a first submit that did
+    // commit can't swallow the edit.
+    const edited = run(failed, type("First, edited", "key-2"));
+    expect(edited.key).toBe("key-2");
+    // Further typing before the next submit keeps that key.
+    expect(run(edited, type("First, edited!", "key-3")).key).toBe("key-2");
+    // An unchanged retry keeps the key (exactly one comment).
+    expect(run(failed, { type: "submit", newKey: "x" }).key).toBe("key-1");
+    // Typing the same text back is still the submitted draft.
+    expect(run(failed, type("First", "key-4")).key).toBe("key-1");
+    // Ticking "official" after the failure is a new draft too.
+    expect(
+      run(failed, { type: "official", value: true, newKey: "key-5" }).key,
+    ).toBe("key-5");
+  });
+
   it("COMMENT-EC-07: a rate-limited comment keeps its text and shows the warning", () => {
     const outcome = commentOutcomeOf({
       ok: false,
@@ -129,7 +152,7 @@ describe("comment form state", () => {
   it("COMMENT-AC-03: the official checkbox resets after posting", () => {
     const s = run(
       initialCommentForm,
-      { type: "official", value: true },
+      { type: "official", value: true, newKey: "k0" },
       type("Planned", "k"),
       { type: "submit", newKey: "x" },
       { type: "posted" },
