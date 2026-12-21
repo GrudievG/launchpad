@@ -10,8 +10,11 @@ import {
   profileRecheck,
 } from "@/server/moderation/recheck";
 import { nameVersion } from "@/server/moderation/version";
+import { createPost } from "@/server/posts/create";
 import { getPublishedPost } from "@/server/posts/read";
+import { ensureProfile } from "@/server/profiles/ensure";
 import { setDisplayName } from "@/server/profiles/set-name";
+import { someoneWaitsOnALock } from "../helpers/db";
 import {
   makeOrg,
   makePost,
@@ -284,5 +287,89 @@ describe("setDisplayName", () => {
       tags: [`org:${b.id}`],
     });
     expect(await nameState(b, u)).toBe("published");
+  });
+});
+
+/** A promise plus its resolver, to hold a transaction open. */
+function latch() {
+  let open!: () => void;
+  const done = new Promise<void>((r) => (open = r));
+  return { open, done };
+}
+
+describe("setDisplayName vs lazy profiles (locks)", () => {
+  it("MOD-AC-12: a lazy profile created while a name save is in flight waits for it and carries the new name's re-check", async () => {
+    const a = await makeOrg();
+    const b = await makeOrg();
+    const u = await makeUser({ name: "Old" });
+    spyClassifier();
+
+    // Tx A: the name save has run but not committed yet.
+    const saved = latch();
+    const commitA = latch();
+    const txA = db.transaction(async (tx) => {
+      await setDisplayName(tx, a.orgId, u.id, "New");
+      saved.open();
+      await commitA.done;
+    });
+    await saved.done;
+
+    // Tx B: a first post in org B (stale session name) creates the profile.
+    const txB = createPost(
+      b.orgId,
+      { ...u, name: "Old" },
+      { title: "Hello there", body: "", idempotencyKey: crypto.randomUUID() },
+    );
+    try {
+      await someoneWaitsOnALock(); // B waits on A's user-row lock
+    } finally {
+      commitA.open(); // never leave A open, even when the wait fails
+    }
+    await txA;
+    const r = await txB;
+
+    const now = await stored(u);
+    expect(now.name).toBe("New");
+    expect(r.profileRecheck?.version).toBe(nameVersion("New", now.updatedAt));
+    expect(await applyRecheckResult(r.profileRecheck!, clean, 1)).toEqual({
+      published: true,
+      tags: [`org:${b.id}`],
+    });
+  });
+
+  it("MOD-AC-12: a name save and a concurrent first profile in the same org don't deadlock", async () => {
+    const org = await makeOrg();
+    const u = await makeUser({ name: "" });
+    spyClassifier();
+
+    // Tx A takes setDisplayName's user-row lock first, then (once B is
+    // blocked) runs the save, which inserts the profile.
+    const locked = latch();
+    const go = latch();
+    const txA = db.transaction(async (tx) => {
+      await tx
+        .select({ id: userTable.id })
+        .from(userTable)
+        .where(eq(userTable.id, u.id))
+        .for("no key update");
+      locked.open();
+      await go.done;
+      return setDisplayName(tx, org.orgId, u.id, "Ann");
+    });
+    await locked.done;
+
+    // Tx B: a vote/post/comment's lazy profile for the same (org, user).
+    const txB = db.transaction((tx) => ensureProfile(tx, org.orgId, u));
+    try {
+      await someoneWaitsOnALock();
+    } finally {
+      go.open();
+    }
+
+    // Neither fails with 40P01; both see the one profile.
+    const [ra, rb] = await Promise.all([txA, txB]);
+    expect(rb.profile.id).toBe(ra.profileId);
+    expect(rb.created).toBe(false);
+    expect(await nameState(org, u)).toBe("published");
   });
 });
