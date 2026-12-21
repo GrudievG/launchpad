@@ -1,10 +1,12 @@
-import type { ButtonHTMLAttributes } from "react";
+import Link from "next/link";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Button as UiButton } from "@/components/ui/button";
 import { Icon } from "./Icon";
 
 const variantMap = {
   primary: "default",
   secondary: "secondary",
+  outline: "outline",
   inverse: "default",
   ghost: "ghost",
   destructive: "destructive",
@@ -21,6 +23,9 @@ const destructiveClass =
 const variantClass: Partial<Record<keyof typeof variantMap, string>> = {
   primary: "hover:bg-primary-hover",
   inverse: "bg-inverse text-inverse-foreground hover:bg-inverse/85",
+  // Quiet action on a page (Load more, "Show all except Closed").
+  outline:
+    "border-border bg-card text-foreground hover:bg-subtle dark:border-border dark:bg-card dark:hover:bg-subtle",
   destructive: destructiveClass,
   danger: destructiveClass,
 };
@@ -81,6 +86,35 @@ export function Button({
           </span>
         ) : null}
       </span>
+    </UiButton>
+  );
+}
+
+/** A navigation link that looks like a Button (same variants and sizes). */
+export function ButtonLink({
+  href,
+  variant = "primary",
+  size = "md",
+  scroll,
+  children,
+}: {
+  href: string;
+  variant?: keyof typeof variantMap;
+  size?: keyof typeof sizeMap;
+  /** next/link `scroll` (false keeps the position on a filter change). */
+  scroll?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <UiButton
+      asChild
+      variant={variantMap[variant]}
+      size={sizeMap[size]}
+      className={`${sizeClass[size]} ${variantClass[variant] ?? ""}`}
+    >
+      <Link href={href} scroll={scroll}>
+        {children}
+      </Link>
     </UiButton>
   );
 }

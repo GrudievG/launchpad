@@ -72,7 +72,7 @@ export function LoadMore({
         {cursor ? (
           <>
             <Button
-              variant="secondary"
+              variant="outline"
               loading={loading}
               loadingLabel="Loading…"
               onClick={loadMore}
