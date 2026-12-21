@@ -62,7 +62,7 @@ describe("reportError", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it("reportError calls Sentry.captureException with the context as extra when SENTRY_DSN is set, and console.error otherwise", () => {
+  it("reportError calls Sentry.captureException with the context as extra when SENTRY_DSN is set, and always writes the console.error line", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     const err = new Error("boom");
 
@@ -72,12 +72,17 @@ describe("reportError", () => {
     expect(sentry.captureException).toHaveBeenCalledWith(err, {
       extra: { op: "vote", orgId: "o1" },
     });
-    expect(spy).not.toHaveBeenCalled();
+    // Logged too, so Vercel logs keep it during a Sentry outage.
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(spy.mock.calls[0]![0]))).toMatchObject({
+      error: { message: "boom" },
+      context: { op: "vote", orgId: "o1" },
+    });
 
     mockEnv.SENTRY_DSN = undefined;
     reportError(err, { op: "vote", orgId: "o1" });
     expect(sentry.captureException).toHaveBeenCalledTimes(1);
-    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledTimes(2);
   });
 
   it("falls back to console.error when SENTRY_DSN is set but Sentry was never initialised (scripts)", () => {
@@ -89,7 +94,7 @@ describe("reportError", () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
-  it("never throws when Sentry.captureException throws; logs to console instead", () => {
+  it("never throws when Sentry.captureException throws; the console line is still written", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     mockEnv.SENTRY_DSN = "https://public@o0.ingest.sentry.io/0";
     sentry.captureException.mockImplementationOnce(() => {

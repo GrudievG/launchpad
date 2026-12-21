@@ -27,6 +27,19 @@ const sentryProject = process.env.SENTRY_PROJECT || undefined;
 const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN || undefined;
 const uploadSourceMaps = !!(sentryOrg && sentryProject && sentryAuthToken);
 
+// A partial setup is almost always a mistake: name what's missing (never values).
+const missingSentryBuildVars = Object.entries({
+  SENTRY_ORG: sentryOrg,
+  SENTRY_PROJECT: sentryProject,
+  SENTRY_AUTH_TOKEN: sentryAuthToken,
+})
+  .filter(([, value]) => !value)
+  .map(([name]) => name);
+if (missingSentryBuildVars.length === 1 || missingSentryBuildVars.length === 2)
+  console.warn(
+    `[sentry] Source-map upload skipped: ${missingSentryBuildVars.join(", ")} not set.`,
+  );
+
 export default withSentryConfig(nextConfig, {
   org: sentryOrg,
   project: sentryProject,
