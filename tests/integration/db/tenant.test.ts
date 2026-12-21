@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { db } from "@/server/db/client";
-import { boards, type NewBoard } from "@/server/db/schema";
+import { boards, endUserProfiles, type NewBoard } from "@/server/db/schema";
 import { asOrgId, tenant } from "@/server/db/tenant";
-import { createOrgRow } from "../helpers/db";
+import { createOrgRow, createUser } from "../helpers/db";
 
 async function twoOrgsWithABoardEach() {
   const a = await createOrgRow({ slug: "org-a" });
@@ -72,5 +72,41 @@ describe("tenant helpers", () => {
       }),
     ).rejects.toThrow();
     expect(await tenant(asOrgId(a.id)).boards.list()).toEqual([]);
+  });
+
+  it("ORG-AC-09: profiles.pendingNames lists only this org's profiles whose name is pending, with the user's name", async () => {
+    const a = await createOrgRow({ slug: "org-a" });
+    const b = await createOrgRow({ slug: "org-b" });
+    const pendingUser = await createUser({ name: "Pending Pat" });
+    const publishedUser = await createUser({ name: "Published Pia" });
+    const [pendingA] = await db
+      .insert(endUserProfiles)
+      .values([
+        {
+          organizationId: a.id,
+          userId: pendingUser.id,
+          nameModerationState: "pending",
+        },
+        {
+          organizationId: a.id,
+          userId: publishedUser.id,
+          nameModerationState: "published",
+        },
+        {
+          organizationId: b.id,
+          userId: publishedUser.id,
+          nameModerationState: "pending",
+        },
+      ])
+      .returning();
+
+    const rows = await tenant(asOrgId(a.id)).profiles.pendingNames();
+    expect(rows).toEqual([
+      {
+        id: pendingA.id,
+        name: "Pending Pat",
+        updatedAt: pendingUser.updatedAt,
+      },
+    ]);
   });
 });
