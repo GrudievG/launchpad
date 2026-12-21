@@ -94,7 +94,10 @@ const schema = z
       // Deployments come from CI without Git metadata, so the branch
       // environment name is passed explicitly (preview.yml).
       if (e.VERCEL_ENV === "preview" && !e.INNGEST_ENV)
-        issue("INNGEST_ENV", "required on previews (Inngest branch environment)");
+        issue(
+          "INNGEST_ENV",
+          "required on previews (Inngest branch environment)",
+        );
       if (production && e.INNGEST_ENV)
         issue("INNGEST_ENV", "not allowed in production");
       if (e.MODERATION_RECHECK_BACKOFF_SCALE !== undefined)
