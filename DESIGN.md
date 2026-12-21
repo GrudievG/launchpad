@@ -39,7 +39,7 @@ Visual reference: the Launchpad Design System and the M1.2 screens in the planni
 | `brand-soft` · `brand-soft-foreground` | #E6F2EC · #17573F | #15302A · #8FE0BC | selected filter, vote hover, info alert |
 | `link` | #17573F | #6FD3A8 | inline links |
 | `inverse` · `inverse-foreground` | #0E1512 · #FFFFFF | #E7EDEA · #0C110F | "Continue" button, Official badge, tooltips |
-| `destructive` · `destructive-soft` | #B42318 · #FDECEA | #F97066 · #3A1714 | errors, delete, Hidden |
+| `destructive` · `destructive-foreground` · `destructive-soft` | #B42318 · #FFFFFF · #FDECEA | #F97066 · #0C110F · #3A1714 | errors, delete button (solid, text 6.6:1 light / 6.8:1 dark), Hidden |
 | `warning` · `warning-soft` · `warning-border` | #86560F · #FBF1DA · #F2D08A | #EFC97A · #3A2E12 · #6B5420 | Awaiting approval |
 | `status-{open,under-review,planned,in-progress,shipped,closed}` (+ `-foreground`) | tint / ink pairs | deep tint / light ink | status badges only |
 
@@ -74,6 +74,7 @@ Use CSS transitions (plus `tw-animate-css`, already installed). No motion librar
 - Count roll: an 18px-high mask holding a two-line strip [n, n+1], `translateY(0 → -18px)`. On unvote the strip renders [n-1, n] and moves the other way. Key the strip by count so React doesn't reuse the wrong transition.
 - State comes from `useOptimistic`. On server failure: revert, add an `is-error` class for a 2px shake (320ms), and show a toast. Never show a spinner.
 - Disabled (Closed / Shipped / merged / banned / awaiting approval): `subtle` background, `muted-foreground` text, lock icon for closed states, reason in a tooltip linked via `aria-describedby`.
+- Voted + disabled (the user's vote on a post that is now Closed / Shipped / merged; the vote still counts, VOTE-EC-04): keep the `primary` fill, dimmed, with the lock icon; `aria-pressed` stays true. No hover, no motion.
 
 ### Composer (src/components/features/Composer.tsx)
 - Collapsed: title input + `inverse` "Continue" button.
@@ -89,7 +90,7 @@ Use CSS transitions (plus `tw-animate-css`, already installed). No motion librar
 
 | Primitive | Variants / notes |
 |---|---|
-| Button | `primary` (one per area), `secondary`, `inverse`, `ghost` (link-like), `destructive`; sizes 38 / 32; loading = disabled + "…ing" label + `aria-busy` |
+| Button | `primary` (one per area), `secondary`, `inverse`, `ghost` (link-like), `destructive` (solid `destructive` + `destructive-foreground`); sizes 38 / 32; loading = disabled + `aria-busy="true"` + spinner + "…ing" label (e.g. "Posting…"), the button keeps its width (no layout shift). The no-spinner rule is for the VoteButton only |
 | VoteButton | above |
 | StatusBadge | 6 statuses + `awaiting` (clock icon) + `hidden` (eye-off icon) + `official`; text always visible |
 | Input / Textarea / Field | label above (13/500), help row with message left and counter right (mono); error = `aria-invalid` + destructive border + `aria-describedby` |
