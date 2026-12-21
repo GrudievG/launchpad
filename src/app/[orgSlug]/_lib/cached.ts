@@ -1,5 +1,5 @@
 import { cacheLife, cacheTag } from "next/cache";
-import { boardTag, orgTag } from "@/lib/cache-tags";
+import { boardTag, orgTag, postTag } from "@/lib/cache-tags";
 import { asOrgId } from "@/server/db/tenant";
 import { NotFoundError } from "@/server/errors";
 import {
@@ -8,6 +8,10 @@ import {
   type StatusFilter,
 } from "@/server/posts/board";
 import { getPublicBoard } from "@/server/org/queries";
+import {
+  getPublicPostPage,
+  type PublicPostPage,
+} from "@/server/posts/public-page";
 
 // Cached public reads (design §5.6, D2). Only published content and public
 // fields; nothing here may depend on the viewer. Errors don't cross a
@@ -58,4 +62,29 @@ export async function getBoardPageCached(
   cacheTag(boardTag(orgId), orgTag(orgId));
   cacheLife("hours");
   return getBoardPage(asOrgId(orgId), { sort, status, cursor });
+}
+
+/**
+ * A published post with its published comments and display names
+ * (POST-AC-06), or a merged post's target (POST-EC-12). Null for an unknown
+ * or held post: the caller then tries the uncached held path. A miss is
+ * cached only briefly, so a post approved later shows up within a minute.
+ */
+export async function getPublishedPostCached(
+  orgId: string,
+  publicId: string,
+): Promise<PublicPostPage | null> {
+  "use cache";
+  const page = await getPublicPostPage(asOrgId(orgId), publicId);
+  if (!page) {
+    cacheTag(orgTag(orgId));
+    cacheLife("seconds");
+    return null;
+  }
+  cacheTag(
+    postTag(page.kind === "post" ? page.post.id : page.id),
+    orgTag(orgId),
+  );
+  cacheLife("hours");
+  return page;
 }
