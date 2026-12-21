@@ -29,11 +29,18 @@ export type PublicCtx = {
   /** The targeted post, for post- and comment-scoped actions. */
   post: Post | null;
   headers: Headers;
+  /**
+   * Registers cache tags of a write that already committed in its own
+   * transaction (a saved display name). They are returned with the result
+   * even when the handler then fails, so applyTags still expires them.
+   */
+  keepTags: (tags: string[]) => void;
 };
 
 /**
  * The cores never call next/*: they return the cache tags to invalidate,
- * and the "use server" wrapper applies them (applyTags). `[]` on failure.
+ * and the "use server" wrapper applies them (applyTags). On failure only
+ * the tags registered with `ctx.keepTags` (usually `[]`).
  */
 export type PublicActionResult<T> = ActionResult<T> & { tags: string[] };
 
@@ -100,6 +107,8 @@ export function definePublicAction<S extends z.ZodType, T>(
   ) => Promise<{ data: T; tags: string[] }>,
 ): (headers: Headers, raw: unknown) => Promise<PublicActionResult<T>> {
   return async (headers, raw) => {
+    const kept: string[] = [];
+    const withKept = (tags: string[]) => [...new Set([...tags, ...kept])];
     try {
       // 1. auth
       const sessionUser = await requireUser(headers);
@@ -150,12 +159,21 @@ export function definePublicAction<S extends z.ZodType, T>(
       if (!parsed.success)
         throw new ValidationError(fieldErrorsOf(parsed.error));
       const { data, tags } = await handler(
-        { user, org, member, profile, post, headers },
+        {
+          user,
+          org,
+          member,
+          profile,
+          post,
+          headers,
+          keepTags: (t) => kept.push(...t),
+        },
         parsed.data,
       );
-      return { ok: true, data, tags };
+      return { ok: true, data, tags: withKept(tags) };
     } catch (e) {
-      if (e instanceof DomainError) return { ...toResult(e), tags: [] };
+      if (e instanceof DomainError)
+        return { ...toResult(e), tags: withKept([]) };
       throw e;
     }
   };
