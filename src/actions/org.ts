@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { applyTags } from "./_lib/apply-tags";
 import type { ActionResult } from "./_lib/define-action";
 import { createOrgCore, renameOrgCore, switchOrgCore } from "./_lib/cores";
 
@@ -33,12 +34,13 @@ export async function switchOrgAction(
 
 /**
  * Public POST endpoint (ORG-AC-10): Admin/Owner only, name only. On success
- * the current route re-renders so the header and settings show the new name.
+ * the org tag is expired (the public board caches the name) and the current
+ * route re-renders so the header and settings show the new name.
  */
 export async function renameOrgAction(
   input: unknown,
 ): Promise<ActionResult<{ name: string }>> {
-  const result = await renameOrgCore(await headers(), input);
+  const result = applyTags(await renameOrgCore(await headers(), input));
   if (result.ok) refresh();
   return result;
 }

@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { renameOrgCore, switchOrgCore } from "@/actions/_lib/cores";
+import { orgTag } from "@/lib/cache-tags";
 import { db } from "@/server/db/client";
 import { member, organization } from "@/server/db/schema";
 import { listMyOrgs, resolveAdminLanding } from "@/server/org/queries";
@@ -129,7 +130,12 @@ describe("org settings", () => {
       orgSlug: "acme",
       name: "  Acme Inc  ",
     });
-    expect(r).toEqual({ ok: true, data: { name: "Acme Inc" } });
+    // The public board caches the org name under org:{id} (design §5.6).
+    expect(r).toEqual({
+      ok: true,
+      data: { name: "Acme Inc" },
+      tags: [orgTag(org.id)],
+    });
     expect(await orgRow("acme")).toMatchObject({
       id: org.id,
       name: "Acme Inc",
@@ -155,6 +161,7 @@ describe("org settings", () => {
           code: "invalid",
           fieldErrors: { name: message },
         }),
+        tags: [],
       });
     }
     expect((await orgRow("acme")).name).toBe("Acme");
@@ -176,6 +183,7 @@ describe("org settings", () => {
     expect(r).toEqual({
       ok: false,
       error: expect.objectContaining({ code: "not_found" }),
+      tags: [],
     });
     expect((await orgRow("acme")).name).toBe("Acme");
   });
@@ -195,6 +203,7 @@ describe("org settings", () => {
     expect(r).toEqual({
       ok: false,
       error: expect.objectContaining({ code: "invalid" }),
+      tags: [],
     });
     expect(await orgRow("acme")).toMatchObject({ id: org.id, name: "Acme" });
     expect(await orgRow("new")).toBeUndefined();
