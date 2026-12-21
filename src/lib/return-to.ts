@@ -28,3 +28,15 @@ export function safeReturnTo(value: string | null | undefined): string {
   }
   return value;
 }
+
+/**
+ * The sign-in URL that comes back to `pathname` + `search` (AUTH-AC-06,
+ * VOTE-AC-10). The path stays plain (safeReturnTo refuses an encoded "/");
+ * only the query is encoded, so its `&` doesn't split the login URL.
+ */
+export function signInHref(pathname: string, search: string): string {
+  const query = search.startsWith("?") ? search.slice(1) : search;
+  return query
+    ? `/login?returnTo=${pathname}?${encodeURIComponent(query)}`
+    : `/login?returnTo=${pathname}`;
+}
