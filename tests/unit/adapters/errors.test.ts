@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { DrizzleQueryError } from "drizzle-orm";
 import {
   reportError,
   setErrorReporterForTests,
 } from "@/server/adapters/errors";
+import { initSentryServer } from "@/server/adapters/errors/sentry";
 
 const sentry = vi.hoisted(() => ({
   captureException: vi.fn(),
+  init: vi.fn(),
   isInitialized: vi.fn(() => true),
 }));
 vi.mock("@sentry/nextjs", () => sentry);
@@ -102,5 +105,52 @@ describe("reportError", () => {
     });
     expect(() => reportError(new Error("boom"), { op: "x" })).not.toThrow();
     expect(spy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("personal data in error messages", () => {
+  const query = 'update "user" set "name" = $1 where "email" = $2';
+  const queryError = () =>
+    new DrizzleQueryError(
+      query,
+      ["Alice Example", "alice@example.com"],
+      new Error("connection reset"),
+    );
+
+  it("keeps DrizzleQueryError params out of the console line", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    reportError(queryError(), { op: "save-name" });
+
+    const line = String(spy.mock.calls[0]![0]);
+    expect(line).not.toContain("Alice Example");
+    expect(line).not.toContain("alice@example.com");
+    expect(line).not.toContain("params:");
+    expect(JSON.parse(line)).toMatchObject({
+      error: { message: `Failed query: ${query}` },
+      context: { op: "save-name" },
+    });
+  });
+
+  it("initSentryServer installs a beforeSend that drops the params", () => {
+    mockEnv.SENTRY_DSN = "https://public@o0.ingest.sentry.io/0";
+    initSentryServer();
+    const options = sentry.init.mock.calls[0]![0] as {
+      beforeSend: (e: unknown) => unknown;
+    };
+    const message = queryError().message;
+
+    const out = options.beforeSend({
+      exception: { values: [{ type: "Error", value: message }] },
+      extra: { params: ["Alice Example"] },
+    });
+
+    expect(JSON.stringify(out)).not.toContain("Alice Example");
+    expect(out).toEqual({
+      exception: {
+        values: [{ type: "Error", value: `Failed query: ${query}` }],
+      },
+      extra: {},
+    });
   });
 });
