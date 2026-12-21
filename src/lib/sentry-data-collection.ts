@@ -1,3 +1,11 @@
+import type * as Sentry from "@sentry/nextjs";
+
+// @sentry/nextjs doesn't re-export `DataCollection` (it lives in @sentry/core,
+// not a direct dependency), so take it from `Sentry.init`'s options.
+type DataCollection = NonNullable<
+  Parameters<typeof Sentry.init>[0]["dataCollection"]
+>;
+
 // What Sentry may collect, shared by the server and browser `Sentry.init`.
 // @sentry/nextjs v11 replaced `sendDefaultPii` with per-category
 // `dataCollection`, whose defaults collect a lot (user info, cookies, headers,
@@ -16,4 +24,4 @@ export const sentryDataCollection = {
   genAI: { inputs: false, outputs: false },
   mcp: { inputs: false, outputs: false },
   graphQL: { document: false, variables: false },
-};
+} satisfies DataCollection;

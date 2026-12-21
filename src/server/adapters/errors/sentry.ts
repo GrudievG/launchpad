@@ -14,8 +14,8 @@ export function initSentryServer(): void {
     dsn: env.SENTRY_DSN,
     environment: env.VERCEL_ENV ?? "development",
     dataCollection: sentryDataCollection,
-    // Errors are the point; keep tracing to a small sample.
-    tracesSampleRate: 0.1,
+    // Errors only: no tracing (Inngest also loads OpenTelemetry).
+    tracesSampleRate: 0,
   });
 }
 
