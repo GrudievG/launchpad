@@ -304,6 +304,26 @@ export function tenant(orgId: OrgId) {
           .returning({ id: votes.id });
         return rows.length > 0;
       },
+      /** The ids among `postIds` that `userId` voted on (board viewer state). */
+      async votedAmong(
+        userId: string,
+        postIds: string[],
+        db: Db = defaultDb,
+      ): Promise<string[]> {
+        const ids = postIds.filter(isUuid);
+        if (ids.length === 0) return [];
+        const rows = await db
+          .select({ postId: votes.postId })
+          .from(votes)
+          .where(
+            and(
+              eq(votes.organizationId, orgId),
+              eq(votes.userId, userId),
+              inArray(votes.postId, ids),
+            ),
+          );
+        return rows.map((r) => r.postId);
+      },
       /** Any vote not by `userId` (anonymized votes included). */
       async othersExist(
         postId: string,

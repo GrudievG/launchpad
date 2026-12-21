@@ -151,4 +151,17 @@ describe("getBoardPage", () => {
       page(org.orgId, "top", "default", first.nextCursor),
     ).rejects.toBeInstanceOf(ValidationError);
   });
+
+  it("POST-AC-02: the page size is clamped to 20 whatever the caller asks", async () => {
+    const org = await makeOrg();
+    for (let i = 0; i < 25; i++) await makePost(org, null);
+    const r = await getBoardPage(org.orgId, {
+      sort: "new",
+      status: "default",
+      cursor: null,
+      limit: 500,
+    });
+    expect(r.rows).toHaveLength(20);
+    expect(r.nextCursor).not.toBeNull();
+  });
 });
