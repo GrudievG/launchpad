@@ -56,6 +56,10 @@ const badges: Record<
   },
 };
 
+/** The badge's text, e.g. "Under review" (select options, toasts). */
+export const statusLabel = (status: BadgeStatus): string =>
+  badges[status].label;
+
 /** Text is always visible; colour is never the only signal (DESIGN.md §2). */
 export function StatusBadge({ status }: { status: BadgeStatus }) {
   const badge = badges[status];

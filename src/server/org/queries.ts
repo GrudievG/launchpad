@@ -59,7 +59,10 @@ export async function renameOrganization(
   await db.update(organization).set({ name }).where(eq(organization.id, orgId));
 }
 
-export type PublicBoard = { org: { name: string; slug: string }; board: Board };
+export type PublicBoard = {
+  org: { id: string; name: string; slug: string };
+  board: Board;
+};
 
 /**
  * ORG-AC-04: the board shown at `/<orgSlug>` is the org's default board.
@@ -81,7 +84,7 @@ export async function getPublicBoard(orgSlug: string): Promise<PublicBoard> {
   if (!org) throw new NotFoundError();
   const board = await tenant(asOrgId(org.id)).boards.findDefault();
   if (!board) throw new NotFoundError();
-  return { org: { name: org.name, slug: org.slug }, board };
+  return { org, board };
 }
 
 /**
