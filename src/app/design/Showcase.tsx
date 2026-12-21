@@ -459,6 +459,7 @@ export function Showcase() {
           </ButtonLink>
           <Button variant="inverse">Continue</Button>
           <Button variant="ghost">Edit</Button>
+          <Button variant="outline-destructive">Delete</Button>
           <Button variant="destructive">Delete</Button>
           <Button disabled>Post idea</Button>
           <Button size="sm">Comment</Button>

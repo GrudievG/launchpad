@@ -7,6 +7,8 @@ const variantMap = {
   primary: "default",
   secondary: "secondary",
   outline: "outline",
+  /** Outline with destructive text: a quiet entry to a destructive step. */
+  "outline-destructive": "outline",
   inverse: "default",
   ghost: "ghost",
   destructive: "destructive",
@@ -26,6 +28,9 @@ const variantClass: Partial<Record<keyof typeof variantMap, string>> = {
   // Quiet action on a page (Load more, "Show all except Closed").
   outline:
     "border-border bg-card text-foreground hover:bg-subtle dark:border-border dark:bg-card dark:hover:bg-subtle",
+  // Post page "Delete" (post-author.png); the confirm step is `destructive`.
+  "outline-destructive":
+    "border-border bg-card text-destructive hover:bg-subtle hover:text-destructive focus-visible:ring-destructive/40 dark:border-border dark:bg-card dark:hover:bg-subtle",
   destructive: destructiveClass,
   danger: destructiveClass,
 };
