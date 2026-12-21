@@ -22,7 +22,7 @@ SEED_ALLOWED=1 pnpm exec tsx --env-file=.env.local scripts/seed.ts
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Sign in as `seed@launchpad.local` (owner of org Acme: admin at `/admin/acme`, public board at `/acme`). With `EMAIL_TRANSPORT=console` the magic link is printed in the dev-server console.
+Open [http://localhost:3000](http://localhost:3000). Sign in as `seed@launchpad.local` (owner of org Acme: admin at `/admin/acme`, public board at `/acme`). The seed is idempotent and gives the Acme board sample ideas across statuses, votes, comments, an official reply and one post of yours awaiting approval; it never calls a real moderation provider. With `EMAIL_TRANSPORT=console` the magic link is printed in the dev-server console.
 
 ## Tests
 ```bash
