@@ -138,7 +138,7 @@ export function definePublicAction<S extends z.ZodType, T>(
 
       // 5. status
       if (post && opts.status === "vote" && CLOSED_FOR_VOTES.has(post.status))
-        throw new ForbiddenError(VOTING_CLOSED);
+        throw new ForbiddenError(VOTING_CLOSED, { status: post.status });
       if (post && opts.status === "comment" && post.status === "merged")
         throw new ForbiddenError(COMMENTS_CLOSED);
 
