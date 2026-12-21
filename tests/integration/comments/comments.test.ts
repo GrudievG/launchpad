@@ -47,7 +47,6 @@ function comment(
 ) {
   const moderate = stubModerate(opts.state ?? "published");
   return createComment(
-    { moderate },
     org.orgId,
     user,
     publicId,
@@ -57,6 +56,7 @@ function comment(
       official: opts.official ?? false,
     },
     opts.viewer ?? endUser,
+    { moderate },
   ).then((r) => ({ ...r, moderate }));
 }
 
@@ -173,14 +173,9 @@ describe("comments", () => {
     const { comment: c } = await comment(org, user, post.publicId);
     const moderate = stubModerate("pending");
 
-    const r = await editComment(
-      { moderate },
-      org.orgId,
-      user,
-      c.id,
-      "Edited",
-      endUser,
-    );
+    const r = await editComment(org.orgId, user, c.id, "Edited", endUser, {
+      moderate,
+    });
 
     expect(r.comment).toMatchObject({
       body: "Edited",
@@ -212,7 +207,7 @@ describe("comments", () => {
       [member, team],
     ] as const) {
       await expect(
-        editComment({ moderate: stubModerate() }, org.orgId, u, c.id, "x", v),
+        editComment(org.orgId, u, c.id, "x", v, { moderate: stubModerate() }),
       ).rejects.toBeInstanceOf(ForbiddenError);
       await expect(deleteComment(org.orgId, u, c.id, v)).rejects.toBeInstanceOf(
         ForbiddenError,
@@ -264,14 +259,9 @@ describe("comments", () => {
     });
     const moderate = stubModerate("pending");
 
-    const r = await editComment(
-      { moderate },
-      org.orgId,
-      m2,
-      c.id,
-      "Planned!",
-      team,
-    );
+    const r = await editComment(org.orgId, m2, c.id, "Planned!", team, {
+      moderate,
+    });
     expect(r.comment).toMatchObject({
       body: "Planned!",
       moderationState: "published",
@@ -292,14 +282,9 @@ describe("comments", () => {
     const user = await makeUser();
     const c = await makeComment(org, post, m1, { isOfficial: true });
     await expect(
-      editComment(
-        { moderate: stubModerate() },
-        org.orgId,
-        user,
-        c.id,
-        "x",
-        endUser,
-      ),
+      editComment(org.orgId, user, c.id, "x", endUser, {
+        moderate: stubModerate(),
+      }),
     ).rejects.toBeInstanceOf(ForbiddenError);
     await expect(
       deleteComment(org.orgId, user, c.id, endUser),
@@ -340,14 +325,9 @@ describe("comments", () => {
       ForbiddenError,
     );
     await expect(
-      editComment(
-        { moderate: stubModerate() },
-        org.orgId,
-        user,
-        c.id,
-        "x",
-        endUser,
-      ),
+      editComment(org.orgId, user, c.id, "x", endUser, {
+        moderate: stubModerate(),
+      }),
     ).rejects.toBeInstanceOf(ForbiddenError);
     await expect(
       deleteComment(org.orgId, user, c.id, endUser),
@@ -360,14 +340,9 @@ describe("comments", () => {
     for (const status of ["closed", "shipped"] as const) {
       const post = await makePost(org, null, { status });
       const { comment: c } = await comment(org, user, post.publicId);
-      await editComment(
-        { moderate: stubModerate() },
-        org.orgId,
-        user,
-        c.id,
-        "Edited",
-        endUser,
-      );
+      await editComment(org.orgId, user, c.id, "Edited", endUser, {
+        moderate: stubModerate(),
+      });
       await deleteComment(org.orgId, user, c.id, endUser);
     }
   });
@@ -402,14 +377,9 @@ describe("comments", () => {
       ForbiddenError,
     );
     await expect(
-      editComment(
-        { moderate: stubModerate() },
-        org.orgId,
-        user,
-        c.id,
-        "x",
-        endUser,
-      ),
+      editComment(org.orgId, user, c.id, "x", endUser, {
+        moderate: stubModerate(),
+      }),
     ).rejects.toBeInstanceOf(ForbiddenError);
     await expect(
       deleteComment(org.orgId, user, c.id, endUser),
@@ -439,14 +409,9 @@ describe("comments", () => {
     const [shown] = await listCommentsForPost(org.orgId, post.id, null);
     expect(shown.authorName).toBe("Deleted user");
     await expect(
-      editComment(
-        { moderate: stubModerate() },
-        org.orgId,
-        user,
-        c.id,
-        "x",
-        endUser,
-      ),
+      editComment(org.orgId, user, c.id, "x", endUser, {
+        moderate: stubModerate(),
+      }),
     ).rejects.toBeInstanceOf(ForbiddenError);
     await expect(
       deleteComment(org.orgId, user, c.id, endUser),
@@ -464,14 +429,9 @@ describe("comments", () => {
     expect(again.changed).toBe(false);
     expect((await reloadPost(post.id)).commentCount).toBe(0);
     await expect(
-      editComment(
-        { moderate: stubModerate() },
-        org.orgId,
-        user,
-        c.id,
-        "x",
-        endUser,
-      ),
+      editComment(org.orgId, user, c.id, "x", endUser, {
+        moderate: stubModerate(),
+      }),
     ).rejects.toBeInstanceOf(ForbiddenError);
   });
 
@@ -488,14 +448,9 @@ describe("comments", () => {
     );
     const c = await makeComment(other, foreign, user);
     await expect(
-      editComment(
-        { moderate: stubModerate() },
-        org.orgId,
-        user,
-        c.id,
-        "x",
-        endUser,
-      ),
+      editComment(org.orgId, user, c.id, "x", endUser, {
+        moderate: stubModerate(),
+      }),
     ).rejects.toBeInstanceOf(NotFoundError);
     await expect(
       deleteComment(org.orgId, user, c.id, endUser),
@@ -511,10 +466,16 @@ describe("comments", () => {
     const post = await makePost(org, author);
     await comment(org, member, post.publicId, { official: true, viewer: team });
     await expect(
-      editPost({ moderate: stubModerate() }, org.orgId, author, post.publicId, {
-        title: "New title",
-        body: "",
-      }),
+      editPost(
+        org.orgId,
+        author,
+        post.publicId,
+        {
+          title: "New title",
+          body: "",
+        },
+        { moderate: stubModerate() },
+      ),
     ).rejects.toEqual(new ForbiddenError("This idea can't be edited anymore."));
   });
 

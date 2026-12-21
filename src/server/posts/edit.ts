@@ -3,6 +3,7 @@ import { db } from "@/server/db/client";
 import type { Post } from "@/server/db/schema";
 import { tenant, type OrgId } from "@/server/db/tenant";
 import { ForbiddenError } from "@/server/errors";
+import { moderate } from "@/server/moderation/pipeline";
 import type { ModerationDeps } from "@/server/moderation/types";
 import type { ActingUser } from "@/server/profiles/ensure";
 import { contentVersion, lockVisiblePost, nextUpdatedAt } from "./access";
@@ -19,11 +20,11 @@ export const bannedFromChanging = (orgName: string): string =>
  * is seen (POST-AC-08, POST-EC-14). Held posts stay editable by their author.
  */
 export async function editPost(
-  deps: ModerationDeps,
   orgId: OrgId,
   user: ActingUser,
   publicId: string,
   input: { title: string; body: string },
+  deps: ModerationDeps = { moderate },
 ): Promise<{ post: Post; recheck: boolean; tags: string[] }> {
   const content = parseOrThrow(postContent, input);
   const t = tenant(orgId);

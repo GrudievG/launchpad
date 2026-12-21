@@ -32,11 +32,16 @@ async function newPost(
   org: TestOrg,
   user: Awaited<ReturnType<typeof makeUser>>,
 ) {
-  const r = await createPost({ moderate: stubModerate() }, org.orgId, user, {
-    title: "Dark mode",
-    body: "Please",
-    idempotencyKey: crypto.randomUUID(),
-  });
+  const r = await createPost(
+    org.orgId,
+    user,
+    {
+      title: "Dark mode",
+      body: "Please",
+      idempotencyKey: crypto.randomUUID(),
+    },
+    { moderate: stubModerate() },
+  );
   return r.post;
 }
 
@@ -59,13 +64,9 @@ describe("editPost and deletePost", () => {
     const post = await newPost(org, author);
     const moderate = stubModerate("pending");
 
-    const r = await editPost(
-      { moderate },
-      org.orgId,
-      author,
-      post.publicId,
-      edit,
-    );
+    const r = await editPost(org.orgId, author, post.publicId, edit, {
+      moderate,
+    });
 
     expect(r.post).toMatchObject({ ...edit, moderationState: "pending" });
     expect(r.post.updatedAt.getTime()).toBeGreaterThan(
@@ -87,13 +88,9 @@ describe("editPost and deletePost", () => {
     const org = await makeOrg();
     const author = await makeUser();
     const post = await makePost(org, author, { moderationState: "pending" });
-    const r = await editPost(
-      { moderate: stubModerate() },
-      org.orgId,
-      author,
-      post.publicId,
-      edit,
-    );
+    const r = await editPost(org.orgId, author, post.publicId, edit, {
+      moderate: stubModerate(),
+    });
     expect(r.post.moderationState).toBe("published");
   });
 
@@ -103,13 +100,9 @@ describe("editPost and deletePost", () => {
     const other = await makeUser();
     const post = await makePost(org, author);
     await expect(
-      editPost(
-        { moderate: stubModerate() },
-        org.orgId,
-        other,
-        post.publicId,
-        edit,
-      ),
+      editPost(org.orgId, other, post.publicId, edit, {
+        moderate: stubModerate(),
+      }),
     ).rejects.toBeInstanceOf(ForbiddenError);
   });
 
@@ -118,13 +111,9 @@ describe("editPost and deletePost", () => {
     const author = await makeUser();
     const post = await makePost(org, author, { status: "planned" });
     await expect(
-      editPost(
-        { moderate: stubModerate() },
-        org.orgId,
-        author,
-        post.publicId,
-        edit,
-      ),
+      editPost(org.orgId, author, post.publicId, edit, {
+        moderate: stubModerate(),
+      }),
     ).rejects.toEqual(new ForbiddenError(LOCKED));
   });
 
@@ -136,13 +125,9 @@ describe("editPost and deletePost", () => {
     const post = await makePost(org, author);
     await makeComment(org, post, team, { isOfficial: true });
     await expect(
-      editPost(
-        { moderate: stubModerate() },
-        org.orgId,
-        author,
-        post.publicId,
-        edit,
-      ),
+      editPost(org.orgId, author, post.publicId, edit, {
+        moderate: stubModerate(),
+      }),
     ).rejects.toEqual(new ForbiddenError(LOCKED));
   });
 
@@ -160,7 +145,7 @@ describe("editPost and deletePost", () => {
         .set({ status: "planned" })
         .where(eq(posts.id, post.id));
       // … while the author's edit starts and blocks on lockForUpdate.
-      editing = editPost({ moderate }, org.orgId, author, post.publicId, edit);
+      editing = editPost(org.orgId, author, post.publicId, edit, { moderate });
       editing.catch(() => {});
       await new Promise((r) => setTimeout(r, 100));
     });
@@ -176,13 +161,9 @@ describe("editPost and deletePost", () => {
     const post = await makePost(org, author);
     await ban(org, author);
     await expect(
-      editPost(
-        { moderate: stubModerate() },
-        org.orgId,
-        author,
-        post.publicId,
-        edit,
-      ),
+      editPost(org.orgId, author, post.publicId, edit, {
+        moderate: stubModerate(),
+      }),
     ).rejects.toBeInstanceOf(ForbiddenError);
     await expect(
       deletePost(org.orgId, author, post.publicId),
@@ -290,13 +271,9 @@ describe("editPost and deletePost", () => {
     const post = await makePost(org, null);
     for (const u of [someone, team]) {
       await expect(
-        editPost(
-          { moderate: stubModerate() },
-          org.orgId,
-          u,
-          post.publicId,
-          edit,
-        ),
+        editPost(org.orgId, u, post.publicId, edit, {
+          moderate: stubModerate(),
+        }),
       ).rejects.toBeInstanceOf(ForbiddenError);
       await expect(
         deletePost(org.orgId, u, post.publicId),
@@ -310,13 +287,9 @@ describe("editPost and deletePost", () => {
     const author = await makeUser();
     const post = await makePost(other, author);
     await expect(
-      editPost(
-        { moderate: stubModerate() },
-        org.orgId,
-        author,
-        post.publicId,
-        edit,
-      ),
+      editPost(org.orgId, author, post.publicId, edit, {
+        moderate: stubModerate(),
+      }),
     ).rejects.toBeInstanceOf(NotFoundError);
     await expect(
       deletePost(org.orgId, author, post.publicId),
@@ -329,13 +302,9 @@ describe("editPost and deletePost", () => {
     const stranger = await makeUser();
     const post = await makePost(org, author, { moderationState: "pending" });
     await expect(
-      editPost(
-        { moderate: stubModerate() },
-        org.orgId,
-        stranger,
-        post.publicId,
-        edit,
-      ),
+      editPost(org.orgId, stranger, post.publicId, edit, {
+        moderate: stubModerate(),
+      }),
     ).rejects.toBeInstanceOf(NotFoundError);
     await expect(
       deletePost(org.orgId, stranger, post.publicId),
