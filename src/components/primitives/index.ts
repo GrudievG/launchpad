@@ -6,7 +6,7 @@ export { Icon, type IconName } from "./Icon";
 export { Menu, type MenuItem } from "./Menu";
 export { Logo } from "./Logo";
 export { VoteButton, voteLabel, type VoteButtonProps } from "./VoteButton";
-export { StatusBadge, type BadgeStatus } from "./StatusBadge";
+export { StatusBadge, statusLabel, type BadgeStatus } from "./StatusBadge";
 export { Field, type FieldProps } from "./Field";
 export { Alert, type AlertTone } from "./Alert";
 export { SegmentedControl, type SegmentedOption } from "./SegmentedControl";
