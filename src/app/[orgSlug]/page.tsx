@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { BoardControls } from "@/components/features/BoardControls";
 import { Composer } from "@/components/features/Composer";
@@ -7,7 +6,7 @@ import { LoadMore } from "@/components/features/LoadMore";
 import { PostRow } from "@/components/features/PostRow";
 import { PublicHeader } from "@/components/features/PublicHeader";
 import { ViewerProvider } from "@/components/features/ViewerContext";
-import { Skeleton, statusLabel } from "@/components/primitives";
+import { ButtonLink, Skeleton, statusLabel } from "@/components/primitives";
 import {
   DEFAULT_BOARD_QUERY,
   boardQueryFrom,
@@ -116,13 +115,15 @@ function EmptyBoard({ org, query }: { org: OrgPublic; query: BoardQuery }) {
           <p className="text-muted-foreground text-[15px]">
             Nothing is {statusLabel(status)} yet.
           </p>
-          <Link
-            href={`/${org.slug}${boardSearch({ ...DEFAULT_BOARD_QUERY, sort: query.sort })}`}
-            scroll={false}
-            className="border-border bg-card hover:bg-subtle mt-3 inline-flex h-9.5 items-center rounded-md border px-4 text-sm font-medium"
-          >
-            Show all except Closed
-          </Link>
+          <div className="mt-3">
+            <ButtonLink
+              variant="outline"
+              href={`/${org.slug}${boardSearch({ ...DEFAULT_BOARD_QUERY, sort: query.sort })}`}
+              scroll={false}
+            >
+              Show all except Closed
+            </ButtonLink>
+          </div>
         </>
       ) : (
         <>

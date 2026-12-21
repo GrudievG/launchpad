@@ -5,6 +5,7 @@ import {
   Alert,
   Avatar,
   Button,
+  ButtonLink,
   Card,
   Checkbox,
   Field,
@@ -325,11 +326,18 @@ function LoadingDemo() {
   const [loading, setLoading] = useState(true);
   return (
     <div className="flex flex-col gap-3">
-      <div data-testid="loading-buttons" className="flex flex-wrap items-center gap-3">
+      <div
+        data-testid="loading-buttons"
+        className="flex flex-wrap items-center gap-3"
+      >
         <Button loading={loading} loadingLabel="Posting…">
           Post idea
         </Button>
-        <Button variant="destructive" loading={loading} loadingLabel="Deleting…">
+        <Button
+          variant="destructive"
+          loading={loading}
+          loadingLabel="Deleting…"
+        >
           Delete
         </Button>
         <Button variant="secondary" loading={loading}>
@@ -445,6 +453,10 @@ export function Showcase() {
         <div className="flex flex-wrap items-center gap-3">
           <Button>Post idea</Button>
           <Button variant="secondary">Cancel</Button>
+          <Button variant="outline">Load more</Button>
+          <ButtonLink variant="outline" href="/design#buttons">
+            Show all except Closed (link)
+          </ButtonLink>
           <Button variant="inverse">Continue</Button>
           <Button variant="ghost">Edit</Button>
           <Button variant="destructive">Delete</Button>
