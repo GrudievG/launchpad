@@ -69,13 +69,14 @@ jobs:
           INNGEST_EVENT_KEY: build-placeholder
           INNGEST_SIGNING_KEY: build-placeholder
           INNGEST_ENV: ${{ github.head_ref }}
+          # Browser Sentry environment tag; inlined at build time.
+          NEXT_PUBLIC_VERCEL_ENV: preview
           # Sentry source-map upload; optional. Empty when unset, and next.config.ts
           # then skips the upload (no Sentry placeholders here).
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: ${{ vars.SENTRY_ORG }}
           SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
         run: vercel build --token="$VERCEL_TOKEN"
-
 
       # Reuses the branch on later pushes (outputs.created == 'false').
       - name: Create or reuse Neon branch (schema-only)

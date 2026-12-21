@@ -14,12 +14,12 @@ if (dsn) {
     dsn,
     environment: process.env.NEXT_PUBLIC_VERCEL_ENV ?? "development",
     dataCollection: sentryDataCollection,
-    // Errors are the point; keep tracing to a small sample. No Session Replay.
-    tracesSampleRate: 0.1,
+    // Errors only: no tracing and no Session Replay.
+    tracesSampleRate: 0,
     replaysSessionSampleRate: 0,
     replaysOnErrorSampleRate: 0,
   });
 }
 
-// Navigation spans; a no-op while Sentry is not initialised.
+// Navigation spans; a no-op while Sentry is off or tracing is 0.
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
