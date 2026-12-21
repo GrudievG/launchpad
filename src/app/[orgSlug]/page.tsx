@@ -1,85 +1,165 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
-import { getSession } from "@/server/auth/auth";
+import { BoardControls } from "@/components/features/BoardControls";
+import { Composer } from "@/components/features/Composer";
+import { LoadMore } from "@/components/features/LoadMore";
+import { PostRow } from "@/components/features/PostRow";
+import { PublicHeader } from "@/components/features/PublicHeader";
+import { ViewerProvider } from "@/components/features/ViewerContext";
+import { Skeleton, statusLabel } from "@/components/primitives";
+import {
+  DEFAULT_BOARD_QUERY,
+  boardQueryFrom,
+  boardSearch,
+  type BoardQuery,
+} from "@/lib/board-query";
+import { getBoardPageCached, type OrgPublic } from "./_lib/cached";
 import { loadPublicBoard } from "./_lib/public-board";
+import { getViewerState } from "./_lib/viewer";
 
-// Public and indexable: no robots override here.
+const subtitle = (orgName: string) =>
+  `Tell ${orgName} what to build next. Vote on ideas you need.`;
+
+// Public and indexable (POST-AC-10): title and description, no robots override.
 export async function generateMetadata({
   params,
 }: PageProps<"/[orgSlug]">): Promise<Metadata> {
   const { orgSlug } = await params;
-  const { org } = await loadPublicBoard(orgSlug);
-  return { title: `${org.name} · Launchpad` };
+  const org = await loadPublicBoard(orgSlug);
+  return { title: `${org.name} · Launchpad`, description: subtitle(org.name) };
 }
 
-export default function PublicBoardPage({ params }: PageProps<"/[orgSlug]">) {
+export default function PublicBoardPage({
+  params,
+  searchParams,
+}: PageProps<"/[orgSlug]">) {
   return (
     <div className="flex flex-1 flex-col">
-      {/* Params and the DB read are request data (Cache Components). */}
-      <Suspense
-        fallback={<p className="text-muted-foreground p-6 text-sm">Loading…</p>}
-      >
-        <PublicBoard params={params} />
+      {/* Params are request data (Cache Components); the reads are cached. */}
+      <Suspense fallback={<BoardSkeleton />}>
+        <PublicBoard params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-/** ORG-AC-04: the org's default board; empty until posts exist (M1.2). */
+/**
+ * The board (UI spec "Board"): cached org, title and list; the viewer
+ * layer (header actions, vote state, composer) streams in through
+ * ViewerProvider and never enters the cache (design D2).
+ */
 async function PublicBoard({
   params,
+  searchParams,
 }: {
   params: Promise<{ orgSlug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { orgSlug } = await params;
-  const { org, board } = await loadPublicBoard(orgSlug);
+  const org = await loadPublicBoard(orgSlug);
+  const query = boardQueryFrom(await searchParams);
+  const page = await getBoardPageCached(org.id, query.sort, query.status, null);
+  const viewer = getViewerState(
+    org.id,
+    page.rows.map((r) => r.id),
+  );
 
   return (
-    <>
-      <header className="border-b">
-        <div className="mx-auto flex h-14 w-full max-w-240 items-center justify-between gap-4 px-6">
-          <span className="flex items-center gap-2.5 font-semibold">
-            <span
-              aria-hidden="true"
-              className="bg-inverse text-inverse-foreground flex size-7 items-center justify-center rounded-md text-sm"
-            >
-              {org.name.charAt(0).toUpperCase()}
-            </span>
-            {org.name}
-          </span>
-          {/* The session is request data; the board renders without it. */}
-          <Suspense fallback={null}>
-            <SignInLink orgSlug={org.slug} />
-          </Suspense>
-        </div>
-      </header>
-      <main className="mx-auto flex w-full max-w-240 flex-1 flex-col gap-6 px-6 py-8">
-        <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.02em]">
-          {board.name}
-        </h1>
-        <div className="border-border rounded-xl border border-dashed p-10 text-center">
-          <p className="font-semibold">No ideas yet</p>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Be the first to tell {org.name} what to build.
+    <ViewerProvider value={viewer}>
+      <PublicHeader org={org} />
+      <main className="mx-auto flex w-full max-w-240 flex-1 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.02em]">
+            {org.boardName}
+          </h1>
+          <p className="text-muted-foreground text-[15px] leading-6">
+            {subtitle(org.name)}
           </p>
         </div>
+        <Composer slug={org.slug} orgName={org.name} />
+        <div className="flex flex-col gap-4">
+          <BoardControls slug={org.slug} query={query} />
+          {page.rows.length === 0 ? (
+            <EmptyBoard org={org} query={query} />
+          ) : (
+            <div className="flex flex-col">
+              <ul className="flex flex-col">
+                {page.rows.map((row) => (
+                  <PostRow key={row.id} slug={org.slug} row={row} />
+                ))}
+              </ul>
+              <LoadMore
+                key={`${query.sort}:${query.status}`}
+                slug={org.slug}
+                query={query}
+                initialCursor={page.nextCursor}
+                total={page.total}
+              />
+            </div>
+          )}
+        </div>
       </main>
-    </>
+    </ViewerProvider>
   );
 }
 
-/** Shown to signed-out visitors only; returns them to this board. */
-async function SignInLink({ orgSlug }: { orgSlug: string }) {
-  const session = await getSession(await headers());
-  if (session) return null;
+/** Empty board, or nothing with the chosen status (UI spec "Board states"). */
+function EmptyBoard({ org, query }: { org: OrgPublic; query: BoardQuery }) {
+  const status =
+    query.status === "default" || query.status === "all" ? null : query.status;
   return (
-    <Link
-      href={`/login?returnTo=/${orgSlug}`}
-      className="text-link text-sm font-medium underline-offset-4 hover:underline"
-    >
-      Sign in
-    </Link>
+    <div className="border-border flex flex-col items-center gap-1 rounded-xl border p-10 text-center">
+      {status ? (
+        <>
+          <p className="font-semibold">No posts with this status</p>
+          <p className="text-muted-foreground text-[15px]">
+            Nothing is {statusLabel(status)} yet.
+          </p>
+          <Link
+            href={`/${org.slug}${boardSearch({ ...DEFAULT_BOARD_QUERY, sort: query.sort })}`}
+            scroll={false}
+            className="border-border bg-card hover:bg-subtle mt-3 inline-flex h-9.5 items-center rounded-md border px-4 text-sm font-medium"
+          >
+            Show all except Closed
+          </Link>
+        </>
+      ) : (
+        <>
+          <p className="font-semibold">No ideas yet</p>
+          <p className="text-muted-foreground text-[15px]">
+            Be the first to tell {org.name} what to build.
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Loading: 3 skeleton rows, no spinner (UI spec "Board states"). */
+function BoardSkeleton() {
+  return (
+    <>
+      <div className="h-14 border-b" />
+      <main className="mx-auto flex w-full max-w-240 flex-1 flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
+        <Skeleton width="10rem" height="2.125rem" />
+        <ul
+          aria-busy="true"
+          aria-label="Loading ideas"
+          className="flex flex-col"
+        >
+          {[0, 1, 2].map((i) => (
+            <li key={i} className="flex gap-4 border-t py-4">
+              <Skeleton shape="block" width="3rem" height="3.5rem" />
+              <div className="flex flex-1 flex-col gap-2 pt-1">
+                <Skeleton width="50%" height="0.875rem" />
+                <Skeleton width="80%" height="0.875rem" />
+                <Skeleton width="25%" height="0.875rem" />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </main>
+    </>
   );
 }

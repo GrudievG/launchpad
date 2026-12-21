@@ -24,6 +24,8 @@ export type BoardRow = {
 };
 
 const EXCERPT = 300;
+/** Board page size (POST-AC-02): callers may ask for fewer, never more. */
+export const BOARD_PAGE_SIZE = 20;
 
 function statusWhere(status: StatusFilter): SQL {
   if (status === "default")
@@ -49,7 +51,7 @@ export async function getBoardPage(
     limit?: number;
   },
 ): Promise<{ rows: BoardRow[]; nextCursor: string | null; total: number }> {
-  const limit = q.limit ?? 20;
+  const limit = Math.min(q.limit ?? BOARD_PAGE_SIZE, BOARD_PAGE_SIZE);
   const cursor = q.cursor === null ? null : decodeCursor(q.cursor, q.sort);
   if (q.cursor !== null && !cursor)
     throw new ValidationError({ cursor: "Invalid cursor" });
@@ -113,9 +115,7 @@ export async function getBoardPage(
       : null;
 
   return {
-    rows: page.map(
-      ({ createdAtText, ...row }) => (void createdAtText, row),
-    ),
+    rows: page.map(({ createdAtText, ...row }) => (void createdAtText, row)),
     nextCursor,
     total,
   };
