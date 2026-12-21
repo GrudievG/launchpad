@@ -176,13 +176,18 @@ jobs:
             echo "::error::secret VERCEL_AUTOMATION_BYPASS_SECRET is not set"
             exit 1
           fi
-          status=$(curl -sS -o sync.json -w '%{http_code}' -X PUT \
-            "$PREVIEW_URL/api/inngest?x-vercel-protection-bypass=$BYPASS")
-          cat sync.json; echo
-          if [ "$status" != "200" ]; then
-            echo "::error::Inngest sync failed with HTTP $status"
-            exit 1
-          fi
+          # The integration may sync the same deployment concurrently; Inngest
+          # then answers 400 "another sync is already in progress", so retry.
+          for attempt in 1 2 3 4 5 6; do
+            status=$(curl -sS -o sync.json -w '%{http_code}' -X PUT \
+              "$PREVIEW_URL/api/inngest?x-vercel-protection-bypass=$BYPASS")
+            cat sync.json; echo
+            [ "$status" = "200" ] && exit 0
+            grep -q "already in progress" sync.json || break
+            sleep 10
+          done
+          echo "::error::Inngest sync failed with HTTP $status"
+          exit 1
 
       - name: Comment preview URL on PR (sticky)
         env:
