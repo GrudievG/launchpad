@@ -7,7 +7,7 @@ UI work: follow DESIGN.md.
 
 ## Current state
 M1.1 Skeleton is released and live at https://launchpad.grudievg.dev (PRs #2, #3, #4, #6; release PR #5): auth (magic link, GitHub, Google), organizations, CI, per-PR preview and the production deploy workflow. Specs AUTH and ORG are `done`.
-M1.2 Public board (POST, VOTE, COMMENT, MOD) is implemented on feat/m1.2-public-board (PR #13, draft), not yet released; Sentry (Task 13) is still pending, and the specs stay `in-progress` until release. Releases: release PR development → main with a merge commit (feature PRs into development use rebase); Deploy needs one approval in the `production` environment. Setup and CI/CD: README.md; env reference: docs/ENVIRONMENT.md. Open questions for later slices: docs/specs/OPEN-QUESTIONS.md — settle the ones a slice needs before its brainstorming.
+M1.2 Public board (POST, VOTE, COMMENT, MOD) is implemented on feat/m1.2-public-board (PR #13), not yet released; the specs stay `in-progress` until release. Sentry is wired with optional env vars; the Sentry project is not created yet. Releases: release PR development → main with a merge commit (feature PRs into development use rebase); Deploy needs one approval in the `production` environment. Setup and CI/CD: README.md; env reference: docs/ENVIRONMENT.md. Open questions for later slices: docs/specs/OPEN-QUESTIONS.md — settle the ones a slice needs before its brainstorming.
 
 ## Stack
 Next.js 16 (App Router, Cache Components, Server Actions, React Compiler) · TypeScript strict · Tailwind + shadcn/ui ·
