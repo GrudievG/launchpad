@@ -14,7 +14,6 @@ const schema = z
     BETTER_AUTH_URL: opt(z.string().url()),
     VERCEL_ENV: opt(z.enum(["production", "preview", "development"])),
     VERCEL_URL: opt(z.string()),
-    VERCEL_REGION: opt(z.string()),
     GITHUB_CLIENT_ID: req(z.string().min(1)),
     GITHUB_CLIENT_SECRET: req(z.string().min(1)),
     GOOGLE_CLIENT_ID: req(z.string().min(1)),
