@@ -25,13 +25,13 @@ describe("VoteButton", () => {
     expect(html).toContain("cursor-not-allowed");
   });
 
-  it("a ready button is neither busy nor disabled", () => {
+  it("VOTE-AC-09: a ready button is neither busy nor disabled", () => {
     const html = render();
     expect(html).not.toContain("aria-busy");
     expect(html).not.toContain("aria-disabled");
   });
 
-  it("the fill layer has a stable selector", () => {
+  it("VOTE-AC-09: the fill layer has a stable selector", () => {
     expect(render()).toContain("data-vote-fill");
   });
 });
