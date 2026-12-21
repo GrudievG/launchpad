@@ -1,3 +1,4 @@
+import { scrubErrorText } from "@/lib/scrub-error";
 import { captureToSentry, sentryActive } from "./sentry";
 
 export type ErrorReporter = (
@@ -11,10 +12,16 @@ export function setErrorReporterForTests(fn: ErrorReporter | null): void {
   override = fn;
 }
 
+// Messages and stacks are scrubbed: a DrizzleQueryError carries the query
+// params (user data) in both.
 function describe(err: unknown) {
   if (err instanceof Error)
-    return { name: err.name, message: err.message, stack: err.stack };
-  return { name: typeof err, message: String(err) };
+    return {
+      name: err.name,
+      message: scrubErrorText(err.message),
+      stack: err.stack === undefined ? undefined : scrubErrorText(err.stack),
+    };
+  return { name: typeof err, message: scrubErrorText(String(err)) };
 }
 
 /**
