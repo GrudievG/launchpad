@@ -226,7 +226,7 @@ describe("setVote", () => {
       for (const voted of [true, false])
         await expect(
           setVote(org.orgId, voter, post.publicId, voted),
-        ).rejects.toEqual(new ForbiddenError(CLOSED));
+        ).rejects.toEqual(new ForbiddenError(CLOSED, { status }));
       // Existing votes stay.
       expect((await reloadPost(post.id)).voteCount).toBe(1);
     }

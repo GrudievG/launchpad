@@ -48,7 +48,7 @@ export async function setVote(
     } = await ensureProfile(tx, orgId, user);
     if (profile.bannedAt) throw new ForbiddenError(BANNED_FROM_VOTING);
     if (CLOSED_STATUSES.has(post.status))
-      throw new ForbiddenError(VOTING_CLOSED);
+      throw new ForbiddenError(VOTING_CLOSED, { status: post.status });
 
     let voteCount = post.voteCount;
     let changed: boolean;
