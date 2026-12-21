@@ -3,6 +3,7 @@ import type { PostPageViewerState } from "@/app/[orgSlug]/_lib/viewer";
 import { Avatar, Markdown, StatusBadge } from "@/components/primitives";
 import { toPageComment, type PageComment } from "@/server/posts/public-page";
 import { CommentActions } from "./CommentActions";
+import { isPinned, orderComments } from "./comment-order";
 import { CommentDate, avatarName } from "./comment-meta";
 import { OfficialReply } from "./OfficialReply";
 
@@ -47,23 +48,9 @@ async function ViewerComments({
   return (
     <Comments
       slug={slug}
-      comments={mergeComments(comments, held)}
+      comments={orderComments(comments, held)}
       canChange={canChange}
     />
-  );
-}
-
-/** Official first (oldest first), then oldest → newest (COMMENT-AC-01/03). */
-export function mergeComments(
-  published: PageComment[],
-  held: PageComment[],
-): PageComment[] {
-  const time = (c: PageComment) => new Date(c.createdAt).getTime();
-  return [...published, ...held].sort(
-    (a, b) =>
-      Number(b.isOfficial) - Number(a.isOfficial) ||
-      time(a) - time(b) ||
-      a.id.localeCompare(b.id),
   );
 }
 
@@ -90,8 +77,9 @@ function Comments({
     );
   };
 
-  const official = comments.filter((c) => c.isOfficial && !c.deleted);
-  const rest = comments.filter((c) => !official.includes(c));
+  const ordered = orderComments(comments, []);
+  const official = ordered.filter(isPinned);
+  const rest = ordered.filter((c) => !isPinned(c));
   return (
     <div className="flex flex-col gap-3">
       {official.map((c) => (
