@@ -60,7 +60,7 @@ Out: rate limits themselves (each feature) · moderation queue list UI (INBOX) �
 
 ## UI states
 Layout and copy: [docs/design/m1.2-public-board-ui.md](../design/m1.2-public-board-ui.md).
-M1.2 — Author: "Awaiting approval" banner on own held content (OQ-19). Member viewing a held post by URL: the same panel, no buttons. Settings: Moderation card with Automatic / Off radio cards, explanation, blocklist chip input; Members see it read-only.
+M1.2 — Author: "Awaiting approval" banner on own held content (OQ-19). Member viewing a held post by URL: the same panel, no buttons. Settings: Moderation card with Automatic / Off radio cards, explanation, blocklist chip input; Members see it read-only. M1.2 wording: the switching-modes note says held content stays held until an Admin reviews it (the "Awaiting approval" filter ships in M1.3; restore the mockup text then).
 M1.3 — Admin approve / hide / unhide on posts and comments, "Why it was held" check table, members' "Awaiting approval" board filter / INBOX queue, third mode card "Approve every post".
 
 ## Notifications / jobs / rate limits

@@ -17,6 +17,7 @@ export function ChipInput({
   maxItems,
   maxLength,
   disabled,
+  readOnly,
   placeholder = "Add a word or phrase, press Enter",
 }: {
   label: string;
@@ -25,7 +26,10 @@ export function ChipInput({
   help: string;
   maxItems: number;
   maxLength: number;
+  /** Disabled while saving: chips and × stay rendered so nothing shifts. */
   disabled?: boolean;
+  /** Members: chips only, no × and no input. */
+  readOnly?: boolean;
   placeholder?: string;
 }) {
   const id = useId();
@@ -53,46 +57,59 @@ export function ChipInput({
   const describedBy = error ? `${id}-error` : `${id}-help`;
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[13px] font-medium">
-        {label}
-      </label>
-      <div className="border-input bg-card focus-within:ring-ring flex min-h-11 flex-wrap items-center gap-2 rounded-md border p-2 focus-within:ring-2">
+      {readOnly ? (
+        <span id={`${id}-label`} className="text-[13px] font-medium">
+          {label}
+        </span>
+      ) : (
+        <label htmlFor={id} className="text-[13px] font-medium">
+          {label}
+        </label>
+      )}
+      <div
+        role={readOnly ? "group" : undefined}
+        aria-labelledby={readOnly ? `${id}-label` : undefined}
+        className="border-input bg-card focus-within:ring-ring flex min-h-11 flex-wrap items-center gap-2 rounded-md border p-2 focus-within:ring-2"
+      >
         {values.map((word) => (
           <span
             key={word}
             className="bg-muted inline-flex items-center gap-1 rounded-full py-1 pr-1.5 pl-3 text-sm"
           >
             {word}
-            {disabled ? null : (
+            {readOnly ? null : (
               <button
                 type="button"
+                disabled={disabled}
                 onClick={() => {
                   setError(undefined);
                   onChange(removeChip(values, word));
                 }}
                 aria-label={`Remove ${word}`}
-                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex size-5 items-center justify-center rounded-full outline-none focus-visible:ring-2"
+                className="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex size-5 items-center justify-center rounded-full outline-none focus-visible:ring-2 disabled:opacity-50"
               >
                 <Icon name="x" size={12} />
               </button>
             )}
           </span>
         ))}
-        <input
-          id={id}
-          value={draft}
-          disabled={disabled}
-          placeholder={values.length === 0 ? placeholder : "Add another"}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy}
-          autoComplete="off"
-          onChange={(e) => {
-            setDraft(e.target.value);
-            setError(undefined);
-          }}
-          onKeyDown={onKeyDown}
-          className="placeholder:text-muted-foreground min-w-40 flex-1 bg-transparent px-1 text-[15px] outline-none"
-        />
+        {readOnly ? null : (
+          <input
+            id={id}
+            value={draft}
+            disabled={disabled}
+            placeholder={values.length === 0 ? placeholder : "Add another"}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            autoComplete="off"
+            onChange={(e) => {
+              setDraft(e.target.value);
+              setError(undefined);
+            }}
+            onKeyDown={onKeyDown}
+            className="placeholder:text-muted-foreground min-w-40 flex-1 bg-transparent px-1 text-[15px] outline-none"
+          />
+        )}
       </div>
       <div className="flex items-start justify-between gap-3 text-xs">
         {error ? (
