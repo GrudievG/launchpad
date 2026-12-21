@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 // client.ts attaches the pool to Vercel Fluid compute only when running on Vercel
 // (design §4.4); off Vercel the wrapped pool trips Cache Components' prerender check.
-const state = vi.hoisted(() => ({ vercelEnv: undefined as string | undefined }));
+const state = vi.hoisted(() => ({
+  vercelEnv: undefined as string | undefined,
+}));
 
 vi.mock("@vercel/functions", () => ({ attachDatabasePool: vi.fn() }));
 vi.mock("@/lib/env", () => ({
