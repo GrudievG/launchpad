@@ -14,7 +14,7 @@ import { sendEmail } from "@/server/adapters/email";
 import { db } from "@/server/db/client";
 import * as schema from "@/server/db/schema";
 import { newId } from "@/server/ids";
-import { isBlockedOrgPath } from "./blocked-org-paths";
+import { isBlockedAuthPath } from "./blocked-org-paths";
 import { checkMagicLinkLimit, clientIp } from "./magic-link-limit";
 import { mapGithubProfile, validateOAuthUserInfo } from "./oauth-policy";
 
@@ -106,7 +106,7 @@ export const auth = betterAuth({
   user: { validateUserInfo: validateOAuthUserInfo },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
-      if (isBlockedOrgPath(ctx.path)) throw new APIError("NOT_FOUND");
+      if (isBlockedAuthPath(ctx.path)) throw new APIError("NOT_FOUND");
       if (ctx.path === "/sign-in/magic-link" && ctx.body) {
         return {
           context: {
