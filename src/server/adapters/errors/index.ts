@@ -19,21 +19,22 @@ function describe(err: unknown) {
 
 /**
  * Reports an unexpected error that the caller has already handled (fail-open
- * or fail-closed). Never throws. With SENTRY_DSN set (and Sentry initialised)
- * the error goes to Sentry with the context as `extra`; otherwise, or if the
- * SDK throws, it is one structured console.error line.
+ * or fail-closed). Never throws. Always writes one structured console.error
+ * line; with SENTRY_DSN set (and Sentry initialised) it also goes to Sentry
+ * with the context as `extra`.
  */
 export function reportError(
   err: unknown,
   context: Record<string, unknown>,
 ): void {
   if (override) return override(err, context);
-  try {
-    if (sentryActive()) return captureToSentry(err, context);
-  } catch {
-    // Fall through to the console line.
-  }
+  // Always logged, so Vercel logs keep every error even during a Sentry outage.
   logToConsole(err, context);
+  try {
+    if (sentryActive()) captureToSentry(err, context);
+  } catch {
+    // The console line above already has it.
+  }
 }
 
 function logToConsole(err: unknown, context: Record<string, unknown>): void {
