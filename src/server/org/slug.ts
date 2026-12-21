@@ -26,6 +26,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "privacy",
   // Other first route segments of the app
   "orgs",
+  "design", // internal primitives showcase (404 in production)
   // Next.js metadata routes: generated icon.tsx etc. are served without an
   // extension (/icon), so an org with that slug would lose its board (OQ-81)
   "icon",
