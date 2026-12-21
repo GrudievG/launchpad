@@ -64,7 +64,7 @@ describe("applyRecheckResult", () => {
     const r = await applyRecheckResult(e, clean, 2);
     expect(r.published).toBe(true);
     expect(r.tags.sort()).toEqual(
-      [`board:${org.id}`, `post:${post.id}`].sort(),
+      [`board:${org.id}`, `org:${org.id}`, `post:${post.id}`].sort(),
     );
     expect((await postState(post.id)).state).toBe("published");
     const rows = await checksFor(post.id);
