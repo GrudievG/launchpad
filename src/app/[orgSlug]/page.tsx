@@ -94,6 +94,7 @@ async function PublicBoard({
                 query={query}
                 initialCursor={page.nextCursor}
                 total={page.total}
+                firstPageIds={page.rows.map((r) => r.id)}
               />
             </div>
           )}
