@@ -200,6 +200,39 @@ describe("definePublicAction: check order (design §5.3)", () => {
     });
   });
 
+  it("a member row with an unknown role is not a member (hasRole, like viewer.ts)", async () => {
+    const org = await makeOrg();
+    const author = await makeUser();
+    const post = await makePost(org, author, { moderationState: "pending" });
+    const { h, user } = await signInAs("a@x.com");
+    await addMember(org, user, "guest" as "member");
+
+    const res = await setVoteCore(h, {
+      orgSlug: org.slug,
+      publicId: post.publicId,
+      voted: true,
+    });
+    expect(res).toEqual(failure("not_found"));
+
+    const handler = vi.fn(async (ctx) => ({
+      data: ctx.member,
+      tags: [],
+    }));
+    const act = definePublicAction(
+      {
+        schema: z.object({ orgSlug: z.string() }),
+        slugFrom: (raw) => (raw as { orgSlug: string }).orgSlug,
+        banned: () => "banned",
+      },
+      handler,
+    );
+    expect(await act(h, { orgSlug: org.slug })).toEqual({
+      ok: true,
+      data: null,
+      tags: [],
+    });
+  });
+
   it("a slugFrom that throws or returns a non-string is not found", async () => {
     const { h } = await signInAs("a@x.com");
     for (const slugFrom of [
