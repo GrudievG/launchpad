@@ -68,6 +68,7 @@ jobs:
           OPENAI_API_KEY: build-placeholder
           INNGEST_EVENT_KEY: build-placeholder
           INNGEST_SIGNING_KEY: build-placeholder
+          INNGEST_ENV: ${{ github.head_ref }}
         run: vercel build --token="$VERCEL_TOKEN"
 
 
@@ -149,14 +150,39 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           DATABASE_URL: ${{ steps.neon.outputs.db_url_pooled }}
+          # The project isn't connected to Git, so deployments carry no branch
+          # metadata; the Inngest branch environment name is passed explicitly.
+          INNGEST_ENV: ${{ github.head_ref }}
         run: |
           set -o pipefail
-          url=$(vercel deploy --prebuilt --environment=preview --token="$VERCEL_TOKEN" --env DATABASE_URL="$DATABASE_URL" | tail -n 1)
+          url=$(vercel deploy --prebuilt --environment=preview --token="$VERCEL_TOKEN" --env DATABASE_URL="$DATABASE_URL" --env INNGEST_ENV="$INNGEST_ENV" | tail -n 1)
           if [[ "$url" != https://* ]]; then
             echo "::error::vercel deploy did not print a deployment URL"
             exit 1
           fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      # The Inngest Vercel integration doesn't sync Git-less CLI deployments, so
+      # the app is synced here: a PUT to the serve endpoint makes the SDK
+      # register itself (signing key + INNGEST_ENV pick the branch environment).
+      # The bypass query lets the request (and Inngest's calls back, which
+      # reuse the registered URL) through Deployment Protection.
+      - name: Sync Inngest app
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+          BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          if [ -z "$BYPASS" ]; then
+            echo "::error::secret VERCEL_AUTOMATION_BYPASS_SECRET is not set"
+            exit 1
+          fi
+          status=$(curl -sS -o sync.json -w '%{http_code}' -X PUT \
+            "$PREVIEW_URL/api/inngest?x-vercel-protection-bypass=$BYPASS")
+          cat sync.json; echo
+          if [ "$status" != "200" ]; then
+            echo "::error::Inngest sync failed with HTTP $status"
+            exit 1
+          fi
 
       - name: Comment preview URL on PR (sticky)
         env:

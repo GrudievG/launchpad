@@ -23,7 +23,7 @@ Values never go in this file or in git. The app reads env only through `src/lib/
 | `INNGEST_EVENT_KEY` / `INNGEST_SIGNING_KEY` | on Vercel | Inngest keys | Set by the Inngest Vercel integration (Production + Preview). Not needed locally with `INNGEST_DEV=1`. |
 | `INNGEST_DEV` | — | `1` | Local and CI only: the SDK talks to the Inngest dev server (`http://localhost:8288`) and skips signature checks. Refused on Vercel. |
 | `MODERATION_RECHECK_BACKOFF_SCALE` | — | number in (0, 1] | Local/CI tests only: multiplies the moderation re-check backoffs so e2e can watch a re-check. Refused on Vercel. |
-| `VERCEL_GIT_COMMIT_REF` | — | set by Vercel | Branch name; on previews (`VERCEL_ENV=preview`) the Inngest client uses it as the branch environment name. |
+| `INNGEST_ENV` | previews | branch name | Inngest branch environment of a preview. `preview.yml` passes the PR's head branch at build and deploy (the project isn't connected to Git, so Vercel's `VERCEL_GIT_COMMIT_REF` is empty). Required on previews, refused in production. Don't set it in the Vercel dashboard. |
 | `VERCEL_REGION` | — | set by Vercel | Region of the running function (e.g. `fra1`); logged by diagnostics. |
 | `VERCEL_ENV`, `VERCEL_URL` | — | set by Vercel | Never set these in Vercel or `.env.local`. Exception: `preview.yml` sets them for the `vercel build` step only (placeholder `VERCEL_URL`) so build-time env validation passes; the deployment gets the real values from Vercel at runtime. |
 
@@ -73,6 +73,7 @@ Unit, integration and e2e tests set their own dummy env in `vitest.config.ts` / 
 |---|---|---|---|
 | Repo → Secrets | secret | `NEON_API_KEY` | `preview.yml` (create/delete Neon branches) |
 | Repo → Secrets | secret | `VERCEL_TOKEN` | `preview.yml`, `deploy.yml` |
+| Repo → Secrets | secret | `VERCEL_AUTOMATION_BYPASS_SECRET` | `preview.yml` (Sync Inngest app): Vercel → Deployment Protection → Protection Bypass for Automation; the same value as the Inngest integration's deployment protection key |
 | Repo → Variables | variable | `NEON_PROJECT_ID` | `preview.yml` |
 | Repo → Variables | variable | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | `preview.yml`, `deploy.yml` |
 | Environment `production` → Secrets | secret | `DATABASE_URL` | `deploy.yml` release job (migrate step) — Neon main branch, **direct** URL |

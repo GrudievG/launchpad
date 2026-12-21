@@ -14,7 +14,6 @@ const schema = z
     BETTER_AUTH_URL: opt(z.string().url()),
     VERCEL_ENV: opt(z.enum(["production", "preview", "development"])),
     VERCEL_URL: opt(z.string()),
-    VERCEL_GIT_COMMIT_REF: opt(z.string()),
     VERCEL_REGION: opt(z.string()),
     GITHUB_CLIENT_ID: req(z.string().min(1)),
     GITHUB_CLIENT_SECRET: req(z.string().min(1)),
@@ -32,6 +31,8 @@ const schema = z
     INNGEST_EVENT_KEY: opt(z.string()),
     INNGEST_SIGNING_KEY: opt(z.string()),
     INNGEST_DEV: opt(z.literal("1")),
+    // Inngest branch environment of a preview; set per deployment by preview.yml.
+    INNGEST_ENV: opt(z.string()),
     // Shrinks the re-check job's backoffs so e2e can watch a re-check (local/CI only).
     MODERATION_RECHECK_BACKOFF_SCALE: opt(z.coerce.number().gt(0).lte(1)),
   })
@@ -91,6 +92,12 @@ const schema = z
         issue("INNGEST_EVENT_KEY", "required on Vercel");
       if (!e.INNGEST_SIGNING_KEY)
         issue("INNGEST_SIGNING_KEY", "required on Vercel");
+      // Deployments come from CI without Git metadata, so the branch
+      // environment name is passed explicitly (preview.yml).
+      if (e.VERCEL_ENV === "preview" && !e.INNGEST_ENV)
+        issue("INNGEST_ENV", "required on previews (Inngest branch environment)");
+      if (production && e.INNGEST_ENV)
+        issue("INNGEST_ENV", "not allowed in production");
       if (e.MODERATION_RECHECK_BACKOFF_SCALE !== undefined)
         issue(
           "MODERATION_RECHECK_BACKOFF_SCALE",

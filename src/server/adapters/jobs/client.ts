@@ -10,8 +10,9 @@ export function inngestClientOptions(e: ServerEnv) {
     signingKey: e.INNGEST_SIGNING_KEY,
     isDev: e.INNGEST_DEV === "1",
     // Previews sync into the Inngest branch environment named after the git
-    // branch; production uses the key's own environment.
-    env: e.VERCEL_ENV === "preview" ? e.VERCEL_GIT_COMMIT_REF : undefined,
+    // branch (INNGEST_ENV, set by preview.yml); production uses the key's own
+    // environment.
+    env: e.VERCEL_ENV === "preview" ? e.INNGEST_ENV : undefined,
   };
 }
 
