@@ -10,6 +10,7 @@ import { NotFoundError } from "@/server/errors";
 import { checkContent, effectiveMode } from "@/server/moderation/pipeline";
 import { profileRecheck } from "@/server/moderation/recheck";
 import { nameVersion } from "@/server/moderation/version";
+import { nextUpdatedAt } from "@/server/posts/access";
 import { parseOrThrow } from "@/server/posts/schemas";
 import { ensureProfile } from "./ensure";
 
@@ -49,19 +50,46 @@ export async function setDisplayName(
   const { displayName } = parseOrThrow(displayNameInput, { displayName: name });
   const t = tenant(orgId);
 
-  const [saved] = await tx
-    .update(user)
-    .set({ name: displayName })
+  // Lock the user row: concurrent saves are serialized, so each gets its
+  // own updated_at (the name's version).
+  const [current] = await tx
+    .select({ name: user.name, updatedAt: user.updatedAt })
+    .from(user)
     .where(eq(user.id, userId))
-    .returning({ createdAt: user.createdAt });
-  if (!saved) throw new NotFoundError();
-
+    .limit(1)
+    .for("update");
+  if (!current) throw new NotFoundError();
   const org = await t.organization.get(tx);
   if (!org) throw new NotFoundError();
-  const { profile } = await ensureProfile(tx, orgId, {
-    id: userId,
-    name: displayName,
-  });
+
+  // The same name again changes nothing: no state change, no check rows, no
+  // re-checks (a repeat would reset approved names to pending). A missing
+  // profile is still created lazily, with its own D8 re-check.
+  if (displayName === current.name) {
+    const ensured = await ensureProfile(tx, orgId, { id: userId });
+    return {
+      state: ensured.profile.nameModerationState,
+      recheck: false,
+      profileId: ensured.profile.id,
+      rechecks: ensured.recheck ? [ensured.recheck] : [],
+      tags: [],
+    };
+  }
+
+  // Every save is a new version (nameVersion), also for a name used before.
+  const savedAt = nextUpdatedAt(current.updatedAt);
+  const [saved] = await tx
+    .update(user)
+    .set({ name: displayName, updatedAt: savedAt })
+    .where(eq(user.id, userId))
+    .returning({
+      name: user.name,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+    });
+
+  // A profile created here is checked below; its D8 re-check isn't needed.
+  const { profile } = await ensureProfile(tx, orgId, { id: userId });
 
   const decision = await checkContent(tx, {
     orgId,
@@ -70,7 +98,7 @@ export async function setDisplayName(
     targetType: "profile",
     targetId: profile.id,
     text: displayName,
-    version: nameVersion(displayName),
+    version: nameVersion(saved.name, saved.updatedAt),
     userCreatedAt: saved.createdAt,
   });
   const state: NameState =
@@ -79,7 +107,7 @@ export async function setDisplayName(
 
   const rechecks: RecheckRequested[] =
     decision.recheck && state === "pending"
-      ? [profileRecheck(orgId, profile.id, displayName)]
+      ? [profileRecheck(orgId, profile.id, saved)]
       : [];
   const tags = [orgTag(orgId)];
 
@@ -114,7 +142,7 @@ export async function setDisplayName(
       { nameModerationState: "pending" },
       tx,
     );
-    rechecks.push(profileRecheck(otherOrg, other.id, displayName));
+    rechecks.push(profileRecheck(otherOrg, other.id, saved));
   }
 
   return {

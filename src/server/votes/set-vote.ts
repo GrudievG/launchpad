@@ -1,4 +1,5 @@
 import { boardTag, postTag } from "@/lib/cache-tags";
+import type { RecheckRequested } from "@/server/adapters/jobs";
 import { db } from "@/server/db/client";
 import { tenant, type OrgId } from "@/server/db/tenant";
 import { ForbiddenError } from "@/server/errors";
@@ -29,6 +30,8 @@ export async function setVote(
   changed: boolean;
   profileCreated: boolean;
   profileId: string;
+  /** D8: the new pending profile's name re-check; enqueue after commit. */
+  profileRecheck: RecheckRequested | null;
   tags: string[];
 }> {
   const t = tenant(orgId);
@@ -38,11 +41,11 @@ export async function setVote(
     // Visible but held: author and members (VOTE-EC-07).
     if (isHeld(post)) throw new ForbiddenError(VOTING_OPENS_LATER);
 
-    const { profile, created: profileCreated } = await ensureProfile(
-      tx,
-      orgId,
-      user,
-    );
+    const {
+      profile,
+      created: profileCreated,
+      recheck: profileRecheck,
+    } = await ensureProfile(tx, orgId, user);
     if (profile.bannedAt) throw new ForbiddenError(BANNED_FROM_VOTING);
     if (CLOSED_STATUSES.has(post.status))
       throw new ForbiddenError(VOTING_CLOSED);
@@ -74,6 +77,7 @@ export async function setVote(
       changed,
       profileCreated,
       profileId: profile.id,
+      profileRecheck,
       tags: [postTag(post.id), boardTag(orgId)],
     };
   });
