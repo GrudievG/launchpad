@@ -21,6 +21,19 @@ vi.mock("next/navigation", () => ({
 }));
 let requestHeaders = new Headers();
 vi.mock("next/headers", () => ({ headers: async () => requestHeaders }));
+// Simulates a stale cached miss (the entry predates a publish).
+const cacheState = vi.hoisted(() => ({ forceMiss: false }));
+vi.mock("@/app/[orgSlug]/_lib/cached", async (importOriginal) => {
+  const m =
+    await importOriginal<typeof import("@/app/[orgSlug]/_lib/cached")>();
+  return {
+    ...m,
+    getPublishedPostCached: (orgId: string, publicId: string) =>
+      cacheState.forceMiss
+        ? Promise.resolve(null)
+        : m.getPublishedPostCached(orgId, publicId),
+  };
+});
 
 import { getPublishedPostCached } from "@/app/[orgSlug]/_lib/cached";
 import { postMetadata } from "@/app/[orgSlug]/_lib/post-metadata";
@@ -42,6 +55,7 @@ import {
 beforeEach(() => {
   requestHeaders = headersWith();
   cacheTag.mockReset();
+  cacheState.forceMiss = false;
 });
 
 describe("post page loader", () => {
@@ -175,6 +189,36 @@ describe("post page loader", () => {
     const open = await makePost(org, null);
     const published = await loadPostPage(org.slug, open.publicId);
     expect(postMetadata(published).robots).toBeUndefined();
+  });
+
+  it("POST-EC-04: a post published after a cached miss (re-check) renders as published, for visitors and its author", async () => {
+    const org = await makeOrg();
+    const { h: authorH, user: author } = await signInAs("late@example.com");
+    const post = await makePost(org, author, { title: "Published late" });
+    const target = await makePost(org, null);
+    const merged = await makePost(org, null, {
+      status: "merged",
+      mergedIntoId: target.id,
+    });
+    cacheState.forceMiss = true;
+
+    const visitor = await loadPostPage(org.slug, post.publicId);
+    expect(visitor).toMatchObject({
+      kind: "published",
+      data: { title: "Published late" },
+    });
+    expect(postMetadata(visitor).robots).toBeUndefined();
+    requestHeaders = authorH;
+    expect((await loadPostPage(org.slug, post.publicId)).kind).toBe(
+      "published",
+    );
+    // POST-EC-12 holds on the uncached path too.
+    const err = await loadPostPage(org.slug, merged.publicId).catch(
+      (e: unknown) => e,
+    );
+    expect((err as RedirectMarker).url).toBe(
+      `/${org.slug}/p/${target.publicId}`,
+    );
   });
 
   it("POST-EC-10: another org's post, an unknown id and an unknown org are not_found", async () => {
