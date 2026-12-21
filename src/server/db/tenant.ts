@@ -1,15 +1,7 @@
 // Tenant-scoped data access (ORG-AC-09, ADR-0009). Every query on a tenant
 // table goes through tenant(orgId), which adds the organization filter itself.
 // Later domains add their tables here.
-import {
-  and,
-  asc,
-  eq,
-  inArray,
-  isNull,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db as defaultDb, type Db } from "./client";
 import {
   boards,
@@ -26,7 +18,9 @@ import {
   type EndUserProfile,
   type NewBoard,
   type NewComment,
+  type ModerationCheck,
   type NewEndUserProfile,
+  type NewModerationCheck,
   type NewPost,
   type Org,
   type Post,
@@ -78,6 +72,18 @@ export function tenant(orgId: OrgId) {
           .where(eq(organization.id, orgId))
           .limit(1);
         return row ?? null;
+      },
+      /** Moderation settings (MOD-AC-08); other org fields stay with ORG. */
+      async update(
+        patch: Pick<Partial<Org>, "moderationMode" | "wordBlocklist">,
+        db: Db = defaultDb,
+      ): Promise<Org> {
+        const [row] = await db
+          .update(organization)
+          .set(patch)
+          .where(eq(organization.id, orgId))
+          .returning();
+        return row;
       },
     },
 
@@ -235,22 +241,34 @@ export function tenant(orgId: OrgId) {
        * for every post of the org where they differ. Returns the rows fixed.
        */
       async recountVotes(db: Db = defaultDb): Promise<number> {
-        const fixed = await db.execute<{ id: string }>(sql`
-          update ${posts} p
-          set vote_count = c.n
-          from (
-            select p2.id, count(v.id)::int as n
-            from ${posts} p2
-            left join ${votes} v
-              on v.post_id = p2.id and v.organization_id = p2.organization_id
-            where p2.organization_id = ${orgId}
-            group by p2.id
-          ) c
-          where p.id = c.id
-            and p.organization_id = ${orgId}
-            and p.vote_count <> c.n
-          returning p.id`);
-        return fixed.rows.length;
+        return db.transaction(async (tx) => {
+          // Lock the org's posts first (same lock as a vote), so votes in
+          // flight commit before the count and new ones wait for it.
+          // Without it, the update's snapshot misses an in-flight vote and
+          // then overwrites that vote's increment with the stale count.
+          await tx
+            .select({ id: posts.id })
+            .from(posts)
+            .where(eq(posts.organizationId, orgId))
+            .orderBy(asc(posts.id))
+            .for("update");
+          const fixed = await tx.execute<{ id: string }>(sql`
+            update ${posts} p
+            set vote_count = c.n
+            from (
+              select p2.id, count(v.id)::int as n
+              from ${posts} p2
+              left join ${votes} v
+                on v.post_id = p2.id and v.organization_id = p2.organization_id
+              where p2.organization_id = ${orgId}
+              group by p2.id
+            ) c
+            where p.id = c.id
+              and p.organization_id = ${orgId}
+              and p.vote_count <> c.n
+            returning p.id`);
+          return fixed.rows.length;
+        });
       },
     },
 
@@ -463,6 +481,58 @@ export function tenant(orgId: OrgId) {
     },
 
     profiles: {
+      async byId(
+        id: string,
+        db: Db = defaultDb,
+      ): Promise<EndUserProfile | null> {
+        if (!isUuid(id)) return null;
+        const [row] = await db
+          .select()
+          .from(endUserProfiles)
+          .where(
+            and(
+              eq(endUserProfiles.organizationId, orgId),
+              eq(endUserProfiles.id, id),
+            ),
+          )
+          .limit(1);
+        return row ?? null;
+      },
+      async lockForUpdate(
+        id: string,
+        db: Db = defaultDb,
+      ): Promise<EndUserProfile | null> {
+        if (!isUuid(id)) return null;
+        const [row] = await db
+          .select()
+          .from(endUserProfiles)
+          .where(
+            and(
+              eq(endUserProfiles.organizationId, orgId),
+              eq(endUserProfiles.id, id),
+            ),
+          )
+          .limit(1)
+          .for("update");
+        return row ?? null;
+      },
+      async update(
+        id: string,
+        patch: Pick<Partial<EndUserProfile>, "nameModerationState">,
+        db: Db = defaultDb,
+      ): Promise<EndUserProfile> {
+        const [row] = await db
+          .update(endUserProfiles)
+          .set(patch)
+          .where(
+            and(
+              eq(endUserProfiles.organizationId, orgId),
+              eq(endUserProfiles.id, id),
+            ),
+          )
+          .returning();
+        return row;
+      },
       async byUser(
         userId: string,
         db: Db = defaultDb,
@@ -496,6 +566,57 @@ export function tenant(orgId: OrgId) {
     },
 
     moderationChecks: {
+      /** Inserts check rows; organization_id is always this org (MOD-EC-11). */
+      async insert(
+        rows: Omit<NewModerationCheck, "id" | "organizationId" | "createdAt">[],
+        db: Db = defaultDb,
+      ): Promise<void> {
+        if (rows.length === 0) return;
+        await db
+          .insert(moderationChecks)
+          .values(rows.map((r) => ({ ...r, organizationId: orgId })));
+      },
+      async forTarget(
+        targetType: "post" | "comment" | "profile",
+        targetId: string,
+        db: Db = defaultDb,
+      ): Promise<ModerationCheck[]> {
+        return db
+          .select()
+          .from(moderationChecks)
+          .where(
+            and(
+              eq(moderationChecks.organizationId, orgId),
+              eq(moderationChecks.targetType, targetType),
+              eq(moderationChecks.targetId, targetId),
+            ),
+          )
+          .orderBy(asc(moderationChecks.createdAt), asc(moderationChecks.id));
+      },
+      /**
+       * MOD-EC-06: the latest `human` decision on the target is `hide` (an
+       * unhide in M1.3 logs a later human `publish` row).
+       */
+      async hiddenByHuman(
+        targetType: "post" | "comment" | "profile",
+        targetId: string,
+        db: Db = defaultDb,
+      ): Promise<boolean> {
+        const [row] = await db
+          .select({ decision: moderationChecks.decision })
+          .from(moderationChecks)
+          .where(
+            and(
+              eq(moderationChecks.organizationId, orgId),
+              eq(moderationChecks.targetType, targetType),
+              eq(moderationChecks.targetId, targetId),
+              eq(moderationChecks.provider, "human"),
+            ),
+          )
+          .orderBy(desc(moderationChecks.createdAt), desc(moderationChecks.id))
+          .limit(1);
+        return row?.decision === "hide";
+      },
       async deleteForTargets(
         targetType: "post" | "comment" | "profile",
         targetIds: string[],

@@ -17,7 +17,8 @@ function current(): Classifier {
   if (override) return override;
   backend ??=
     env.MODERATION_PROVIDER === "openai"
-      ? openAIClassifier(env.OPENAI_API_KEY!)
+      ? // env.ts's superRefine requires OPENAI_API_KEY when the provider is openai.
+        openAIClassifier(env.OPENAI_API_KEY!)
       : fakeClassifier;
   return backend;
 }

@@ -3,6 +3,7 @@ import { db } from "@/server/db/client";
 import type { Post } from "@/server/db/schema";
 import { tenant, type OrgId } from "@/server/db/tenant";
 import { ConflictError, ForbiddenError, NotFoundError } from "@/server/errors";
+import { moderate } from "@/server/moderation/pipeline";
 import type { ModerationDeps } from "@/server/moderation/types";
 import { ensureProfile, type ActingUser } from "@/server/profiles/ensure";
 import { contentVersion } from "./access";
@@ -18,10 +19,10 @@ export const bannedFromPosting = (orgName: string): string =>
  * returns the existing post with `created: false` and runs nothing else.
  */
 export async function createPost(
-  deps: ModerationDeps,
   orgId: OrgId,
   user: ActingUser,
   input: { title: string; body: string; idempotencyKey: string },
+  deps: ModerationDeps = { moderate },
 ): Promise<{
   post: Post;
   created: boolean;

@@ -3,6 +3,7 @@ import { db } from "@/server/db/client";
 import type { Comment } from "@/server/db/schema";
 import { tenant, type OrgId } from "@/server/db/tenant";
 import { ConflictError, ForbiddenError } from "@/server/errors";
+import { moderate } from "@/server/moderation/pipeline";
 import type { ModerationDeps } from "@/server/moderation/types";
 import { contentVersion } from "@/server/posts/access";
 import { parseOrThrow } from "@/server/posts/schemas";
@@ -22,12 +23,12 @@ import {
  * Idempotent per (author, key) (COMMENT-EC-08).
  */
 export async function createComment(
-  deps: ModerationDeps,
   orgId: OrgId,
   user: ActingUser,
   publicId: string,
   input: { body: string; idempotencyKey: string; official: boolean },
   viewer: { isMember: boolean },
+  deps: ModerationDeps = { moderate },
 ): Promise<{
   comment: Comment;
   created: boolean;
