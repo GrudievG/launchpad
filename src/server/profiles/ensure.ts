@@ -36,7 +36,11 @@ export async function ensureProfile(
     .select({ name: userTable.name, updatedAt: userTable.updatedAt })
     .from(userTable)
     .where(eq(userTable.id, user.id))
-    .limit(1);
+    .limit(1)
+    // FOR SHARE: waits for a name save in flight (setDisplayName holds FOR
+    // NO KEY UPDATE), so the re-check below is built from the final name.
+    // Doesn't conflict with FK key-share locks or other readers.
+    .for("share");
   if (!owner) throw new Error("ensureProfile: user not found");
 
   const org = await t.organization.get(tx);
