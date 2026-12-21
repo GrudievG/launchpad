@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeReturnTo } from "@/lib/return-to";
+import { safeReturnTo, signInHref } from "@/lib/return-to";
 
 describe("safeReturnTo", () => {
   it.each(["/acme", "/acme/p/abc?x=1", "/admin/acme/settings", "/"])(
@@ -43,4 +43,24 @@ describe("safeReturnTo", () => {
     "AUTH-EC-08: rejects encoded slash or backslash %j",
     (v) => expect(safeReturnTo(v)).toBe("/"),
   );
+});
+
+describe("signInHref", () => {
+  const returnToOf = (href: string) =>
+    new URL(href, "http://localhost:3000").searchParams.get("returnTo");
+
+  it("VOTE-AC-10: a signed-out voter returns to the same board view (sort and status kept)", () => {
+    const href = signInHref("/acme", "?sort=new&status=planned");
+    expect(href.startsWith("/login?returnTo=")).toBe(true);
+    expect(safeReturnTo(returnToOf(href))).toBe(
+      "/acme?sort=new&status=planned",
+    );
+  });
+
+  it("VOTE-AC-10: without a query the return path is the plain path", () => {
+    expect(signInHref("/acme", "")).toBe("/login?returnTo=/acme");
+    expect(safeReturnTo(returnToOf(signInHref("/acme/p/abc", "")))).toBe(
+      "/acme/p/abc",
+    );
+  });
 });

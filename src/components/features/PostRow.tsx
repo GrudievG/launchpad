@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Suspense, startTransition, useOptimistic, useState } from "react";
 import { setVoteAction } from "@/actions/votes";
 import {
@@ -12,6 +12,7 @@ import {
   toast,
   type BadgeStatus,
 } from "@/components/primitives";
+import { signInHref } from "@/lib/return-to";
 import type { BoardRow } from "@/server/posts/board";
 import { useViewer } from "./ViewerContext";
 
@@ -87,8 +88,9 @@ export function PostRow({
 
 type VoteState = { voted: boolean; count: number };
 
-// A plain path: safeReturnTo refuses an encoded "/" (AUTH-EC-08).
-const loginHref = (path: string) => `/login?returnTo=${path}`;
+/** Sign-in that returns to this exact view, ?sort and ?status included. */
+const loginHref = () =>
+  signInHref(window.location.pathname, window.location.search);
 
 /**
  * VOTE-AC-01/02/03/10: optimistic toggle through setVoteAction. A success
@@ -106,7 +108,6 @@ function RowVote({
 }) {
   const viewer = useViewer();
   const router = useRouter();
-  const pathname = usePathname();
   const fromProps: VoteState = {
     voted: votedProp ?? viewer.votedPostIds.has(row.id),
     count: row.voteCount,
@@ -132,7 +133,7 @@ function RowVote({
   function toggle() {
     if (!viewer.signedIn) {
       // VOTE-AC-10: nothing is stored; the user clicks again after sign-in.
-      router.push(loginHref(pathname));
+      router.push(loginHref());
       return;
     }
     setError(false);
@@ -157,7 +158,7 @@ function RowVote({
       const failure = r?.ok === false ? r.error : null;
       if (failure?.code === "unauthorized") {
         // The session ended in another tab: same as a signed-out click.
-        router.push(loginHref(pathname));
+        router.push(loginHref());
         return;
       }
       setError(true);
