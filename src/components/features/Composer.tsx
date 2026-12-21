@@ -5,6 +5,7 @@ import { Suspense, useEffect, useReducer, useRef, type FormEvent } from "react";
 import { createPostAction } from "@/actions/posts";
 import { Alert, Button, Field, Icon } from "@/components/primitives";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/draft";
+import { signInHref } from "@/lib/return-to";
 import { cleanText } from "@/lib/text";
 import {
   composerReducer,
@@ -25,6 +26,10 @@ const NAME_MIN = "Enter a name.";
 const NAME_MAX = "Shorten the name to 50 characters.";
 
 type Props = { slug: string; orgName: string };
+
+/** Sign-in that returns to this exact board view, ?sort and ?status included. */
+const loginHref = () =>
+  signInHref(window.location.pathname, window.location.search);
 
 /**
  * Board composer (UI spec "Composer states" #1–#8, DESIGN.md §6): a
@@ -154,7 +159,7 @@ function ComposerForm({ slug, orgName }: Props) {
       // Signed out meanwhile: same path as a signed-out submit.
       dispatch({ type: "failed", notice: null, serverErrors: {} });
       saveDraft(slug, { ...d, submitRequested: true });
-      router.push(`/login?returnTo=/${slug}`);
+      router.push(loginHref());
       return;
     }
     dispatch({ type: "failed", ...outcome }); // states #5 / #6 / fields
@@ -187,7 +192,7 @@ function ComposerForm({ slug, orgName }: Props) {
     if (!viewer.signedIn) {
       // POST-AC-05: keep the draft, sign in, come back to this board.
       saveDraft(slug, draftOf(state, true));
-      router.push(`/login?returnTo=/${slug}`);
+      router.push(loginHref());
       return;
     }
     void submit(state, "manual");
