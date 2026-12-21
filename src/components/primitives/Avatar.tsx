@@ -5,6 +5,7 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@/components/ui/avatar";
+import { Icon } from "./Icon";
 
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -35,8 +36,21 @@ export function Avatar({
             : "bg-muted text-foreground text-xs font-semibold"
         }
       >
-        <span aria-hidden="true">{initials(name)}</span>
-        <span className="sr-only">{name}</span>
+        {name.trim() === "" ? (
+          // No name yet (POST-AC-12): a generic person, never made-up letters.
+          <span
+            aria-hidden="true"
+            data-avatar-fallback="icon"
+            className="inline-flex"
+          >
+            <Icon name="user" size={16} />
+          </span>
+        ) : (
+          <>
+            <span aria-hidden="true">{initials(name)}</span>
+            <span className="sr-only">{name}</span>
+          </>
+        )}
       </AvatarFallback>
     </UiAvatar>
   );
