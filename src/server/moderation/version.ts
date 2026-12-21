@@ -6,7 +6,13 @@ import { createHash } from "node:crypto";
 /** Posts and comments: String(updated_at ms) (only content edits bump it). */
 export { contentVersion } from "@/server/posts/access";
 
-/** Display names: sha-256 hex of the name (user.name has no own version). */
-export function nameVersion(name: string): string {
-  return createHash("sha256").update(name, "utf8").digest("hex");
+/**
+ * Display names: `{user.updated_at ms}:{sha-256 hex of the name}`. The save
+ * time makes every save a new version, so re-saving an earlier name (A → B →
+ * A) gets a fresh re-check event id instead of one Inngest dedupes, and a
+ * result for an older save is stale. setDisplayName bumps updated_at.
+ */
+export function nameVersion(name: string, savedAt: Date): string {
+  const hash = createHash("sha256").update(name, "utf8").digest("hex");
+  return `${savedAt.getTime()}:${hash}`;
 }
