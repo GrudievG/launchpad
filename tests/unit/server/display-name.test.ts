@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { displayName } from "@/server/profiles/display-name";
+import { authorName, displayName } from "@/server/profiles/display-name";
 
 describe("displayName", () => {
   it("POST-EC-11: a deleted author shows as Deleted user", () => {
@@ -35,5 +35,26 @@ describe("displayName", () => {
     expect(
       displayName({ name: "  " }, { nameModerationState: "published" }),
     ).toBe("Anonymous user");
+  });
+});
+
+describe("authorName", () => {
+  it("COMMENT-AC-01: placeholder names are flagged, real names are not", () => {
+    expect(authorName(null, null)).toEqual({
+      name: "Deleted user",
+      placeholder: true,
+    });
+    expect(
+      authorName({ name: "Ann" }, { nameModerationState: "pending" }),
+    ).toEqual({ name: "Anonymous user", placeholder: true });
+    expect(authorName({ name: "  " }, null)).toEqual({
+      name: "Anonymous user",
+      placeholder: true,
+    });
+    // A real user who picked a placeholder-looking name keeps initials.
+    expect(authorName({ name: "Deleted user" }, null)).toEqual({
+      name: "Deleted user",
+      placeholder: false,
+    });
   });
 });
