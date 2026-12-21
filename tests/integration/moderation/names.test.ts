@@ -238,17 +238,18 @@ describe("setDisplayName", () => {
     const sent = captureEvents();
 
     const first = await save(a, u, "Ann");
-    await save(a, u, "Bob");
+    const second = await save(a, u, "Bob");
     const third = await save(a, u, "Ann");
 
     const [e1] = first.rechecks;
+    const [e2] = second.rechecks;
     const [e3] = third.rechecks;
     expect(e3.version).not.toBe(e1.version);
     for (const e of [e1, e3]) await enqueueRecheck(e);
     expect(new Set(sent.map((e) => e.id)).size).toBe(2);
 
-    // The old save's result is stale; the latest save's result applies.
-    expect((await applyRecheckResult(e1, clean, 1)).published).toBe(false);
+    // A result about another name ("Bob") is stale; the latest save's applies.
+    expect((await applyRecheckResult(e2, clean, 1)).published).toBe(false);
     expect(await nameState(b, u)).toBe("pending");
     expect((await applyRecheckResult(e3, clean, 1)).published).toBe(true);
     expect(await nameState(b, u)).toBe("published");
@@ -256,5 +257,32 @@ describe("setDisplayName", () => {
     const rows = await checksFor(third.profileId);
     expect(rows.at(-1)?.contentVersion).toBe(e3.version);
     expect(e3.version).toBe(nameVersion("Ann", (await stored(u)).updatedAt));
+  });
+
+  it("MOD-EC-05: an unrelated user-row update between save and re-check doesn't make the profile re-check stale", async () => {
+    const a = await makeOrg();
+    const b = await makeOrg();
+    const u = await makeUser({ name: "" });
+    await profileIn(b, u);
+    spyClassifier();
+
+    const r = await save(a, u, "Ann");
+    const [e] = r.rechecks;
+    // e.g. Better Auth updates the image: updated_at moves, the name doesn't.
+    await db
+      .update(userTable)
+      .set({
+        image: "https://example.test/a.png",
+        // explicit, so it can't land in the same millisecond as the save
+        updatedAt: new Date(Date.now() + 1000),
+      })
+      .where(eq(userTable.id, u.id));
+    expect(e.version).not.toBe(nameVersion("Ann", (await stored(u)).updatedAt));
+
+    expect(await applyRecheckResult(e, clean, 1)).toEqual({
+      published: true,
+      tags: [`org:${b.id}`],
+    });
+    expect(await nameState(b, u)).toBe("published");
   });
 });

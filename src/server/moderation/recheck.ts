@@ -16,7 +16,7 @@ import { user } from "@/server/db/schema";
 import { isUuid, tenant, type OrgId, type Tenant } from "@/server/db/tenant";
 import { effectiveMode, type TargetType } from "./pipeline";
 import { runRules } from "./rules";
-import { contentVersion, nameVersion } from "./version";
+import { contentVersion, nameHashOf, nameVersion } from "./version";
 
 export type { RecheckRequested } from "@/server/adapters/jobs";
 
@@ -189,8 +189,18 @@ async function loadTarget(
   }
 }
 
+/**
+ * Still the content the result judged (MOD-EC-05). Posts and comments: the
+ * exact version. Profiles: the same name (hash part only), so an unrelated
+ * update of the user row doesn't strand a pending name.
+ */
+const sameContent = (target: Target, e: RecheckRequested): boolean =>
+  target.type === "profile"
+    ? nameHashOf(target.version) === nameHashOf(e.version)
+    : target.version === e.version;
+
 const applicable = (target: Target | null, e: RecheckRequested) =>
-  target !== null && target.version === e.version && target.state === "pending";
+  target !== null && sameContent(target, e) && target.state === "pending";
 
 /**
  * One job attempt (`step.run("classify-n")`): classifies the target's current
