@@ -59,11 +59,16 @@ export function ModerationSettingsCard({
             <dt className="text-muted-foreground">Mode</dt>
             <dd>{MODES.find((m) => m.value === savedMode)?.label}</dd>
           </div>
-          <div className="flex flex-col gap-1">
-            <dt className="text-muted-foreground">Blocked words</dt>
-            <dd>{savedBlocklist.length}</dd>
-          </div>
         </dl>
+        <ChipInput
+          label="Blocked words"
+          values={savedBlocklist}
+          onChange={() => {}}
+          help="Whole-word, case-insensitive. A match holds the content for review. Not used when moderation is Off."
+          maxItems={MAX_WORDS}
+          maxLength={MAX_WORD_LENGTH}
+          readOnly
+        />
       </div>
     );
 
@@ -144,8 +149,8 @@ function Editor({
         disabled={pending}
       />
       <Alert tone="info">
-        Switching modes doesn’t publish content that is already waiting —
-        approve it from the board’s “Awaiting approval” filter.
+        Switching modes doesn’t publish content that is already waiting. Held
+        content stays held until an Admin reviews it.
       </Alert>
       <ChipInput
         label="Blocked words"
