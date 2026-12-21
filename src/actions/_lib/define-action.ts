@@ -9,6 +9,7 @@ import type { Member, Org } from "@/server/db/schema";
 import {
   ConflictError,
   DomainError,
+  ForbiddenError,
   NotFoundError,
   ValidationError,
   type ErrorCode,
@@ -22,6 +23,8 @@ export type ActionResult<T> =
         code: ErrorCode;
         message: string;
         fieldErrors?: Record<string, string>;
+        /** E.g. `{ status }` on a vote rejected as closed (VOTE-EC-09). */
+        details?: Record<string, string>;
       };
     };
 
@@ -45,12 +48,14 @@ export function toResult(e: DomainError): ActionResult<never> {
   let fieldErrors: Record<string, string> | undefined;
   if (e instanceof ValidationError) fieldErrors = e.fieldErrors;
   else if (e instanceof ConflictError) fieldErrors = { [e.field]: e.message };
+  const details = e instanceof ForbiddenError ? e.details : undefined;
   return {
     ok: false,
     error: {
       code: e.code,
       message: e.message,
       ...(fieldErrors ? { fieldErrors } : {}),
+      ...(details ? { details } : {}),
     },
   };
 }
