@@ -232,6 +232,28 @@ describe("createPostCore", () => {
     if (res.ok) expect(res.tags).toContain(orgTag(org.id));
   });
 
+  it("POST-AC-12: a saved name's tags are returned even when the post write then fails", async () => {
+    const org = await makeOrg();
+    const other = await makeOrg();
+    const { h, user } = await signInAs("a@x.com", "");
+    // The same key already used by this author in another org → conflict
+    // after the name was committed in its own transaction.
+    await makePost(other, user, { idempotencyKey: key(7) });
+
+    const res = await createPostCore(h, {
+      orgSlug: org.slug,
+      title: "Dark mode",
+      body: "",
+      idempotencyKey: key(7),
+      displayName: "Ann Lee",
+    });
+
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.error.code).toBe("conflict");
+    expect((await storedUser(user.id)).name).toBe("Ann Lee");
+    expect(res.tags).toContain(orgTag(org.id));
+  });
+
   it("POST-AC-12: an empty name without displayName is a displayName field error", async () => {
     const org = await makeOrg();
     const { h } = await signInAs("a@x.com", "");
