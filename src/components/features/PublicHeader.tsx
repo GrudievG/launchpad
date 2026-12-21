@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useTransition } from "react";
 import { signOutAction } from "@/actions/auth";
-import { Avatar, Icon, Menu } from "@/components/primitives";
+import { Avatar, ButtonLink, Icon, Menu } from "@/components/primitives";
 import { useViewer } from "./ViewerContext";
 
 /**
@@ -52,12 +52,9 @@ function ViewerActions({ slug }: { slug: string }) {
   return (
     <div className="flex items-center gap-3">
       {viewer.role ? (
-        <Link
-          href={`/admin/${slug}`}
-          className="border-border bg-card hover:bg-subtle inline-flex h-8 items-center rounded-md border px-3 text-sm font-medium"
-        >
+        <ButtonLink variant="outline" size="sm" href={`/admin/${slug}`}>
           Admin
-        </Link>
+        </ButtonLink>
       ) : null}
       <Menu
         trigger={
