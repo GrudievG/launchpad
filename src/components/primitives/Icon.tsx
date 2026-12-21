@@ -13,6 +13,7 @@ import {
   MessageSquare,
   Plus,
   User,
+  X,
   type LucideIcon,
 } from "lucide-react";
 
@@ -32,7 +33,8 @@ export type IconName =
   | "alert-circle"
   | "info"
   | "message"
-  | "user";
+  | "user"
+  | "x";
 
 // lucide-react ships no brand logos, so GitHub and Google are inline SVGs.
 function GithubMark({ size }: { size: number }) {
@@ -78,6 +80,7 @@ const lucideIcons: Partial<Record<IconName, LucideIcon>> = {
   info: Info,
   message: MessageSquare,
   user: User,
+  x: X,
 };
 
 export function Icon({

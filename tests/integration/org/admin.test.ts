@@ -4,6 +4,8 @@ import { renameOrgCore, switchOrgCore } from "@/actions/_lib/cores";
 import { orgTag } from "@/lib/cache-tags";
 import { db } from "@/server/db/client";
 import { member, organization } from "@/server/db/schema";
+import { requireMember } from "@/server/auth/guards";
+import { moderationSettingsView } from "@/server/moderation/settings";
 import { listMyOrgs, resolveAdminLanding } from "@/server/org/queries";
 import { createOrganization } from "@/server/org/create";
 import { headersWith, sessionFor, signIn } from "../helpers/auth";
@@ -207,5 +209,28 @@ describe("org settings", () => {
     });
     expect(await orgRow("acme")).toMatchObject({ id: org.id, name: "Acme" });
     expect(await orgRow("new")).toBeUndefined();
+  });
+});
+
+describe("moderation settings card", () => {
+  it("MOD-AC-08: members see the moderation settings read-only (no form action rendered for role member)", async () => {
+    const owner = await createUser();
+    const viewer = await createUser();
+    const { org } = await createOrganization(owner.id, {
+      name: "Acme",
+      slug: "acme",
+    });
+    await addMember(org.id, viewer.id, "member");
+
+    const asMember = await requireMember(viewer.id, "acme", "member");
+    expect(moderationSettingsView(asMember.org, asMember.member.role)).toEqual({
+      editable: false,
+      mode: "auto",
+      blocklist: [],
+    });
+    const asOwner = await requireMember(owner.id, "acme", "member");
+    expect(
+      moderationSettingsView(asOwner.org, asOwner.member.role).editable,
+    ).toBe(true);
   });
 });
