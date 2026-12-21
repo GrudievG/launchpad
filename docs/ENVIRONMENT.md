@@ -18,9 +18,16 @@ Values never go in this file or in git. The app reads env only through `src/lib/
 | `RESEND_API_KEY` | if `EMAIL_TRANSPORT=resend` | | |
 | `RATE_LIMIT_BACKEND` | yes | `memory` \| `upstash` | `upstash` required in production; `memory` not allowed on Vercel. |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | if `RATE_LIMIT_BACKEND=upstash` | URL / token | Upstash Redis REST credentials. |
+| `MODERATION_PROVIDER` | yes | `openai` \| `fake` | Content classifier (ADR-0013). `fake` is scripted by text markers (`[[fake:flag]]`, `[[fake:timeout]]`) for local dev and tests and is refused on Vercel (MOD-AC-09). Non-secret. |
+| `OPENAI_API_KEY` | if `MODERATION_PROVIDER=openai` | OpenAI key | Restricted project key with **Moderations** permission only: one key named `launchpad-production`, another `launchpad-preview`. If the key expires or is revoked the classifier fails closed — all new content is held as pending until the key is replaced. Mark **Sensitive**. |
+| `INNGEST_EVENT_KEY` / `INNGEST_SIGNING_KEY` | on Vercel | Inngest keys | Set by the Inngest Vercel integration (Production + Preview). Not needed locally with `INNGEST_DEV=1`. |
+| `INNGEST_DEV` | — | `1` | Local and CI only: the SDK talks to the Inngest dev server (`http://localhost:8288`) and skips signature checks. Refused on Vercel. |
+| `MODERATION_RECHECK_BACKOFF_SCALE` | — | number in (0, 1] | Local/CI tests only: multiplies the moderation re-check backoffs so e2e can watch a re-check. Refused on Vercel. |
+| `VERCEL_GIT_COMMIT_REF` | — | set by Vercel | Branch name; on previews (`VERCEL_ENV=preview`) the Inngest client uses it as the branch environment name. |
+| `VERCEL_REGION` | — | set by Vercel | Region of the running function (e.g. `fra1`); logged by diagnostics. |
 | `VERCEL_ENV`, `VERCEL_URL` | — | set by Vercel | Never set these in Vercel or `.env.local`. Exception: `preview.yml` sets them for the `vercel build` step only (placeholder `VERCEL_URL`) so build-time env validation passes; the deployment gets the real values from Vercel at runtime. |
 
-Vercel variables marked **Sensitive** (`BETTER_AUTH_SECRET`, `UPSTASH_*`) are not returned by `vercel pull`, so `preview.yml` gives the build step placeholders for them. They are only validated at build time; the deployment reads the real values at runtime. If you mark another validated variable Sensitive, add a placeholder for it there too.
+Vercel variables marked **Sensitive** (`BETTER_AUTH_SECRET`, `UPSTASH_*`, `OPENAI_API_KEY`; the `INNGEST_*` keys get placeholders too in case the integration stores them as Sensitive) are not returned by `vercel pull`, so `preview.yml` gives the build step placeholders for them. They are only validated at build time; the deployment reads the real values at runtime. If you mark another validated variable Sensitive, add a placeholder for it there too.
 
 ## Script and tooling variables
 
@@ -47,6 +54,8 @@ Unit, integration and e2e tests set their own dummy env in `vitest.config.ts` / 
    | `EMAIL_TRANSPORT` | `console` (magic link printed in the dev server output) |
    | `EMAIL_FROM` | any, e.g. `Launchpad <noreply@example.com>` |
    | `RATE_LIMIT_BACKEND` | `memory` |
+   | `MODERATION_PROVIDER` | `fake` (or `openai` with your own `OPENAI_API_KEY`) |
+   | `INNGEST_DEV` | `1`; run the dev server with `npx --yes inngest-cli@<INNGEST_CLI_VERSION in e2e/helpers/inngest.ts> dev -u http://localhost:3000/api/inngest --no-discovery` |
 
 3. `pnpm db:migrate` and `pnpm db:seed` run through `tsx`, which does **not** load `.env.local` (Next.js does that only for `next dev/build/start`). Pass it explicitly:
 
@@ -87,6 +96,10 @@ The project is **not connected** to the Git repo (`vercel.json` disables Git dep
 | `RESEND_API_KEY` | — | set |
 | `RATE_LIMIT_BACKEND` | `upstash` | `upstash` |
 | `UPSTASH_REDIS_REST_URL` / `_TOKEN` | set | set |
+| `MODERATION_PROVIDER` | `openai` | `openai` |
+| `OPENAI_API_KEY` | `launchpad-preview` key (Sensitive) | `launchpad-production` key (Sensitive) |
+| `INNGEST_EVENT_KEY` / `INNGEST_SIGNING_KEY` | set by the Inngest integration | set by the Inngest integration |
+| `INNGEST_DEV`, `MODERATION_RECHECK_BACKOFF_SCALE` | **don't set** | **don't set** |
 
 ## OAuth callback URLs
 

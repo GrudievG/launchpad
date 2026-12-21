@@ -26,6 +26,8 @@ env:
   EMAIL_FROM: Launchpad <noreply@example.com>
   EMAIL_TRANSPORT: console
   RATE_LIMIT_BACKEND: memory
+  MODERATION_PROVIDER: fake
+  INNGEST_DEV: "1"
   DATABASE_URL: postgres://postgres:postgres@localhost:5432/launchpad
 
 jobs:

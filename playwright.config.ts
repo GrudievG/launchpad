@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { INNGEST_CLI_VERSION, INNGEST_DEV_URL } from "./e2e/helpers/inngest";
 
 // Dummy values only; no .env file is read. Mirrors vitest.config.ts.
 const env = {
@@ -15,6 +16,8 @@ const env = {
   EMAIL_TRANSPORT: "file",
   EMAIL_OUTBOX_DIR: "test-results/outbox",
   RATE_LIMIT_BACKEND: "memory",
+  MODERATION_PROVIDER: "fake",
+  INNGEST_DEV: "1",
 };
 
 export default defineConfig({
@@ -29,11 +32,20 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: "pnpm db:migrate && pnpm build && pnpm start",
-    url: "http://localhost:3000",
-    timeout: 300_000,
-    reuseExistingServer: !process.env.CI,
-    env,
-  },
+  webServer: [
+    {
+      command: "pnpm db:migrate && pnpm build && pnpm start",
+      url: "http://localhost:3000",
+      timeout: 300_000,
+      reuseExistingServer: !process.env.CI,
+      env,
+    },
+    {
+      // Syncs the app's /api/inngest; e2e sends events and polls runs here.
+      command: `npx --yes inngest-cli@${INNGEST_CLI_VERSION} dev -u http://localhost:3000/api/inngest --no-discovery`,
+      url: INNGEST_DEV_URL,
+      timeout: 120_000,
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
 });
