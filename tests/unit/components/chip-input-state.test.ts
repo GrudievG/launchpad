@@ -9,6 +9,9 @@ describe("chip input state", () => {
       values: ["a", "casino"],
     });
   });
+  it("MOD-AC-08: normalisation matches the server (zero-width stripped, inner spaces kept)", () => {
+    expect(addChip([], "A​  B", opts)).toEqual({ values: ["a  b"] });
+  });
   it("MOD-AC-08: duplicates and blanks are ignored without an error", () => {
     expect(addChip(["a"], "A", opts)).toEqual({ values: ["a"] });
     expect(addChip(["a"], "   ", opts)).toEqual({ values: ["a"] });

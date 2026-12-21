@@ -1,6 +1,8 @@
 // Pure add/remove/normalise logic for ChipInput, unit-tested without a DOM.
 // Mirrors the server's blocklist rules (trimmed, lowercased, unique; the
-// server stays the authority).
+// server stays the authority). Uses the same cleanText as the server.
+
+import { cleanText } from "@/lib/text";
 
 export type ChipLimits = { maxItems: number; maxLength: number };
 export type AddResult = { values: string[]; error?: string };
@@ -10,7 +12,7 @@ export function addChip(
   raw: string,
   { maxItems, maxLength }: ChipLimits,
 ): AddResult {
-  const word = raw.trim().replace(/\s+/g, " ").toLowerCase();
+  const word = cleanText(raw).toLowerCase();
   if (word === "" || values.includes(word)) return { values };
   if (word.length > maxLength)
     return {
