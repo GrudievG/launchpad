@@ -1,4 +1,4 @@
-import { scrubErrorText } from "@/lib/scrub-error";
+import { scrubErrorText, scrubStack } from "@/lib/scrub-error";
 import { captureToSentry, sentryActive } from "./sentry";
 
 export type ErrorReporter = (
@@ -19,7 +19,7 @@ function describe(err: unknown) {
     return {
       name: err.name,
       message: scrubErrorText(err.message),
-      stack: err.stack === undefined ? undefined : scrubErrorText(err.stack),
+      stack: err.stack === undefined ? undefined : scrubStack(err.stack),
     };
   return { name: typeof err, message: scrubErrorText(String(err)) };
 }
