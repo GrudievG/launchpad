@@ -1,6 +1,6 @@
 # VOTE — Voting
 Status: in-progress · Slice: M1.2 · Owner: Gleb
-Links: design spec [design](../superpowers/specs/2026-12-20-m1.2-public-board-design.md) · plan [plan](../superpowers/plans/2026-12-20-m1.2-public-board.md) · PR(s) — · UI: [m1.2-public-board-ui](../design/m1.2-public-board-ui.md) · related ADRs: [ADR-0006](../adr/0006-upstash-redis-for-rate-limiting.md), [ADR-0008](../adr/0008-account-deletion-anonymizes-instead-of-erasing.md), [ADR-0009](../adr/0009-multi-tenancy-shared-tables-organization-id-everywhere.md)
+Links: design spec [design](../superpowers/specs/2026-12-20-m1.2-public-board-design.md) · plan [plan](../superpowers/plans/2026-12-20-m1.2-public-board.md) · PR(s) [#13](https://github.com/GrudievG/launchpad/pull/13) · UI: [m1.2-public-board-ui](../design/m1.2-public-board-ui.md) · related ADRs: [ADR-0006](../adr/0006-upstash-redis-for-rate-limiting.md), [ADR-0008](../adr/0008-account-deletion-anonymizes-instead-of-erasing.md), [ADR-0009](../adr/0009-multi-tenancy-shared-tables-organization-id-everywhere.md)
 Sources: m1-scope §1, §2.3, §2.4, §2.6, §3 · prd §4, §7 · data-model (votes, posts, post_subscriptions, end_user_profiles, key decisions 2–3) · kickoff "Confirmed on 2026-12-03"
 
 Items tagged **[decided — OQ-xx]** were settled in [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md) (2026-12-20). Items tagged **[default]** are m1-scope defaults. Items marked **Deferred (M1.x)** are not built in M1.2 and need no M1.2 test.

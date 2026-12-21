@@ -1,6 +1,6 @@
 # MOD — Pre-publish moderation
 Status: in-progress · Slice: M1.2 (human approve/hide/unhide and mode `approve_all`: M1.3) · Owner: Gleb
-Links: design spec [design](../superpowers/specs/2026-12-20-m1.2-public-board-design.md) · plan [plan](../superpowers/plans/2026-12-20-m1.2-public-board.md) · PR(s) — · UI: [m1.2-public-board-ui](../design/m1.2-public-board-ui.md) · related ADRs: [ADR-0007](../adr/0007-pre-publish-moderation-hold-don-t-reject.md), [ADR-0005](../adr/0005-inngest-for-background-jobs.md), [ADR-0013](../adr/0013-moderation-classifier-may-run-in-the-request.md)
+Links: design spec [design](../superpowers/specs/2026-12-20-m1.2-public-board-design.md) · plan [plan](../superpowers/plans/2026-12-20-m1.2-public-board.md) · PR(s) [#13](https://github.com/GrudievG/launchpad/pull/13) · UI: [m1.2-public-board-ui](../design/m1.2-public-board-ui.md) · related ADRs: [ADR-0007](../adr/0007-pre-publish-moderation-hold-don-t-reject.md), [ADR-0005](../adr/0005-inngest-for-background-jobs.md), [ADR-0013](../adr/0013-moderation-classifier-may-run-in-the-request.md)
 Sources: m1-scope §2.3, §2.5, §2.7, §2.8, §3 · prd §5 · data-model (moderation_checks, organization extra fields, end_user_profiles, enums) · ADR-0007
 
 Items tagged **[decided — OQ-xx]** were settled in [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md) (2026-12-20). Items marked **Deferred (M1.x)** are not built in M1.2 and need no M1.2 test.

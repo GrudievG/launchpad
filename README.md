@@ -2,10 +2,10 @@
 
 Public feedback board, roadmap and changelog for software products, plus an admin dashboard. Multi-tenant SaaS (portfolio project).
 
-> Status: M1.1 Skeleton is live at https://launchpad.grudievg.dev (auth, organizations, CI/CD). Feedback boards arrive in M1.2.
+> Status: M1.1 Skeleton is live at https://launchpad.grudievg.dev (auth, organizations, CI/CD). M1.2 (public board: posts, votes, comments, moderation) is implemented on `feat/m1.2-public-board` (PR #13) and not yet released.
 
 ## Stack
-Next.js 16 (App Router, Cache Components, Server Actions, React Compiler) · TypeScript strict · Tailwind + shadcn/ui · Better Auth (magic link, GitHub, Google, organization plugin) · Drizzle + Neon Postgres · Upstash Redis · Resend · Vitest · Playwright · pnpm. Deployed on Vercel via GitHub Actions. (Inngest and Sentry arrive in later slices.)
+Next.js 16 (App Router, Cache Components, Server Actions, React Compiler) · TypeScript strict · Tailwind + shadcn/ui · Better Auth (magic link, GitHub, Google, organization plugin) · Drizzle + Neon Postgres · Upstash Redis · Resend · Inngest · Vitest · Playwright · pnpm. Deployed on Vercel via GitHub Actions. (Sentry arrives later in M1.2.)
 
 ## Local setup
 Requirements: Node.js 24 (same as CI and Vercel), pnpm (`corepack enable` picks up the pinned version), Docker.
@@ -22,7 +22,21 @@ SEED_ALLOWED=1 pnpm exec tsx --env-file=.env.local scripts/seed.ts
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Sign in as `seed@launchpad.local` (owner of org Acme: admin at `/admin/acme`, public board at `/acme`). The seed is idempotent and gives the Acme board sample ideas across statuses, votes, comments, an official reply and one post of yours awaiting approval; it never calls a real moderation provider. With `EMAIL_TRANSPORT=console` the magic link is printed in the dev-server console.
+Background jobs (the moderation re-check) run on Inngest. Set `INNGEST_DEV=1` and `MODERATION_PROVIDER=fake` in `.env.local`, then run the Inngest dev server next to `pnpm dev` (use the pinned version, `INNGEST_CLI_VERSION` in `e2e/helpers/inngest.ts`):
+
+```bash
+npx --yes inngest-cli@1.58.0 dev -u http://localhost:3000/api/inngest --no-discovery
+```
+
+Its UI is at http://localhost:8288. Without it, held content stays `pending` because the re-check never runs.
+
+If a post's `vote_count` ever drifts from its votes (VOTE-AC-11), repair one organization with the recount script (it loads the full app env, like the seed):
+
+```bash
+pnpm exec tsx --env-file=.env.local scripts/recount.ts --org acme
+```
+
+Open [http://localhost:3000](http://localhost:3000). Sign in as `seed@launchpad.local` (owner of org Acme: admin at `/admin/acme`, public board at `/acme`). The seed is idempotent and creates the Acme board content: sample ideas across statuses, votes, comments, an official reply and one post of yours awaiting approval. It never calls a real moderation provider. With `EMAIL_TRANSPORT=console` the magic link is printed in the dev-server console.
 
 ## Tests
 ```bash
@@ -62,6 +76,7 @@ flowchart LR
 - GitHub repo variables: `NEON_PROJECT_ID`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`
 - GitHub environment `production` secret: `DATABASE_URL` (Neon main branch, direct connection)
 - Vercel Production env: `DATABASE_URL` (pooled), `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `GITHUB_CLIENT_ID`/`_SECRET`, `GOOGLE_CLIENT_ID`/`_SECRET`, `EMAIL_TRANSPORT=resend`, `RESEND_API_KEY`, `EMAIL_FROM`, `RATE_LIMIT_BACKEND=upstash`, `UPSTASH_REDIS_REST_URL`/`_TOKEN`
+- Vercel Production also needs `MODERATION_PROVIDER=openai`, `OPENAI_API_KEY` and the Inngest keys (`INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`, set by the Inngest Vercel integration)
 - Vercel Preview env: see the table in ENVIRONMENT.md (no `DATABASE_URL`; the workflow passes it per PR)
 
 ### OAuth callback URLs
