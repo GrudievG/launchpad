@@ -1,4 +1,5 @@
 import { boardTag, postTag } from "@/lib/cache-tags";
+import type { RecheckRequested } from "@/server/adapters/jobs";
 import { db } from "@/server/db/client";
 import type { Post } from "@/server/db/schema";
 import { tenant, type OrgId } from "@/server/db/tenant";
@@ -29,23 +30,26 @@ export async function createPost(
   recheck: boolean;
   profileCreated: boolean;
   profileId: string;
+  /** D8: the new pending profile's name re-check; enqueue after commit. */
+  profileRecheck: RecheckRequested | null;
   tags: string[];
 }> {
   const content = parseOrThrow(postContent, input);
   const t = tenant(orgId);
 
   return db.transaction(async (tx) => {
-    const { profile, created: profileCreated } = await ensureProfile(
-      tx,
-      orgId,
-      user,
-    );
+    const {
+      profile,
+      created: profileCreated,
+      recheck: profileRecheck,
+    } = await ensureProfile(tx, orgId, user);
     const done = (post: Post, created: boolean, recheck: boolean) => ({
       post,
       created,
       recheck,
       profileCreated,
       profileId: profile.id,
+      profileRecheck,
       tags: [boardTag(orgId), postTag(post.id)],
     });
 
