@@ -3,7 +3,7 @@ import { orgTag } from "@/lib/cache-tags";
 import { text } from "@/lib/text";
 import { z } from "zod";
 import type { RecheckRequested } from "@/server/adapters/jobs";
-import type { Db } from "@/server/db/client";
+import { db, type Db } from "@/server/db/client";
 import { endUserProfiles, organization, user } from "@/server/db/schema";
 import { asOrgId, tenant, type OrgId } from "@/server/db/tenant";
 import { NotFoundError } from "@/server/errors";
@@ -156,4 +156,17 @@ export async function setDisplayName(
     rechecks,
     tags,
   };
+}
+
+/**
+ * setDisplayName in its own transaction, for a form that saves the name
+ * before its post or comment (POST-AC-12, COMMENT-AC-09). The caller
+ * enqueues `rechecks` after this returns (the transaction has committed).
+ */
+export function saveDisplayName(
+  orgId: OrgId,
+  userId: string,
+  name: string,
+): ReturnType<typeof setDisplayName> {
+  return db.transaction((tx) => setDisplayName(tx, orgId, userId, name));
 }
