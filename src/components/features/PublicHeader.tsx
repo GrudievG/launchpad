@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useTransition } from "react";
 import { signOutAction } from "@/actions/auth";
 import { Avatar, ButtonLink, Icon, Menu } from "@/components/primitives";
+import { signInHref } from "@/lib/return-to";
 import { useViewer } from "./ViewerContext";
 
 /**
@@ -38,11 +40,14 @@ export function PublicHeader({ org }: { org: { name: string; slug: string } }) {
 function ViewerActions({ slug }: { slug: string }) {
   const viewer = useViewer();
   const [signingOut, startSignOut] = useTransition();
+  // Sign-in comes back to this page and query (AUTH-AC-06), as VoteControl.
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
 
   if (!viewer.signedIn)
     return (
       <Link
-        href={`/login?returnTo=/${slug}`}
+        href={signInHref(pathname, search)}
         className="text-link inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline"
       >
         Sign in
