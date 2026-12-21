@@ -60,18 +60,20 @@ async function enqueueAll(
  * design D7). A `displayName` counts only while the stored `user.name` is
  * empty (otherwise it is ignored); then it is required, validated 1–50
  * after cleanText, and saved (and moderated per org, MOD-AC-12) in its own
- * transaction before the write. Its re-checks are sent after that commit.
+ * transaction before the write. Its re-checks are sent after that commit,
+ * and its tags are kept (`ctx.keepTags`) so a failed write still expires
+ * them.
  */
 async function actingUser(
   ctx: PublicCtx,
   displayName: string | undefined,
-): Promise<{ user: ActingUser; tags: string[] }> {
+): Promise<ActingUser> {
   const user = {
     id: ctx.user.id,
     name: ctx.user.name,
     createdAt: ctx.user.createdAt,
   };
-  if (user.name.trim() !== "") return { user, tags: [] };
+  if (user.name.trim() !== "") return user;
 
   const parsed = displayNameField.safeParse(displayName ?? "");
   if (!parsed.success)
@@ -81,8 +83,9 @@ async function actingUser(
     user.id,
     parsed.data,
   );
+  ctx.keepTags(saved.tags);
   await enqueueAll(saved.rechecks);
-  return { user: { ...user, name: parsed.data }, tags: saved.tags };
+  return { ...user, name: parsed.data };
 }
 
 const changeBan = (org: Org) => bannedFromChanging(org.name);
@@ -109,7 +112,7 @@ export const createPostCore = definePublicAction(
   async (ctx, input) => {
     const orgId = asOrgId(ctx.org.id);
     const actor = await actingUser(ctx, input.displayName);
-    const r = await createPost(orgId, actor.user, {
+    const r = await createPost(orgId, actor, {
       title: input.title,
       body: input.body,
       idempotencyKey: input.idempotencyKey,
@@ -124,7 +127,7 @@ export const createPostCore = definePublicAction(
         state: r.post.moderationState,
         redirectTo: `/${ctx.org.slug}/p/${r.post.publicId}`,
       },
-      tags: [...r.tags, ...actor.tags],
+      tags: r.tags,
     };
   },
 );
@@ -246,7 +249,7 @@ export const createCommentCore = definePublicAction(
     const actor = await actingUser(ctx, input.displayName);
     const r = await createComment(
       orgId,
-      actor.user,
+      actor,
       input.publicId,
       {
         body: input.body,
@@ -261,7 +264,7 @@ export const createCommentCore = definePublicAction(
     ]);
     return {
       data: { commentId: r.comment.id, state: r.comment.moderationState },
-      tags: [...r.tags, ...actor.tags],
+      tags: r.tags,
     };
   },
 );
