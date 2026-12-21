@@ -8,6 +8,14 @@ describe("cleanText", () => {
     expect(cleanText("​​​")).toBe("");
   });
 
+  it("POST-EC-02: strips the word joiner (U+2060) and the soft hyphen (U+00AD)", () => {
+    expect(cleanText("⁠⁠⁠")).toBe("");
+    expect(cleanText("­­­")).toBe("");
+    expect(cleanText(" a⁠b­c ")).toBe("abc");
+    const title = text(3, 120, { min: "Use at least 3 characters." });
+    expect(title.safeParse("a⁠­⁠b").success).toBe(false);
+  });
+
   it("keeps inner whitespace and normal characters", () => {
     expect(cleanText("  Dark  mode ")).toBe("Dark  mode");
   });
