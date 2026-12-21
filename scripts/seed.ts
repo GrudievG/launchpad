@@ -234,8 +234,7 @@ async function main(): Promise<void> {
 /** Acme's board content; every step is a no-op when it already exists. */
 async function seedBoard(): Promise<void> {
   const { db } = await import("../src/server/db/client");
-  const { endUserProfiles, organization, user } =
-    await import("../src/server/db/schema");
+  const { organization, user } = await import("../src/server/db/schema");
   const { asOrgId, tenant } = await import("../src/server/db/tenant");
   const { setClassifierForTests } =
     await import("../src/server/adapters/moderation");
@@ -244,7 +243,7 @@ async function seedBoard(): Promise<void> {
   const { createComment } = await import("../src/server/comments/create");
   const { recheckAttempt, applyRecheckResult, profileRecheck } =
     await import("../src/server/moderation/recheck");
-  const { and, eq } = await import("drizzle-orm");
+  const { eq } = await import("drizzle-orm");
   type ClassifierResult =
     import("../src/server/adapters/moderation").ClassifierResult;
 
@@ -339,20 +338,7 @@ async function seedBoard(): Promise<void> {
   // runs that job's steps inline (offline, scripted classifier) instead of
   // sending events, for every Acme profile still pending — also those left
   // by an earlier run that crashed before this step.
-  const pending = await db
-    .select({
-      id: endUserProfiles.id,
-      name: user.name,
-      updatedAt: user.updatedAt,
-    })
-    .from(endUserProfiles)
-    .innerJoin(user, eq(user.id, endUserProfiles.userId))
-    .where(
-      and(
-        eq(endUserProfiles.organizationId, orgId),
-        eq(endUserProfiles.nameModerationState, "pending"),
-      ),
-    );
+  const pending = await t.profiles.pendingNames();
   let namesPublished = 0;
   for (const profile of pending) {
     const e = profileRecheck(orgId, profile.id, profile);
