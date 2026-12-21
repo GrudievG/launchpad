@@ -1,9 +1,16 @@
 import {
   Check,
   ChevronDown,
+  ChevronUp,
+  CircleAlert,
+  Clock,
+  EyeOff,
+  Info,
   Loader2,
+  Lock,
   LogOut,
   Mail,
+  MessageSquare,
   Plus,
   type LucideIcon,
 } from "lucide-react";
@@ -16,7 +23,14 @@ export type IconName =
   | "chevron-down"
   | "log-out"
   | "check"
-  | "plus";
+  | "plus"
+  | "chevron-up"
+  | "lock"
+  | "clock"
+  | "eye-off"
+  | "alert-circle"
+  | "info"
+  | "message";
 
 // lucide-react ships no brand logos, so GitHub and Google are inline SVGs.
 function GithubMark({ size }: { size: number }) {
@@ -54,6 +68,13 @@ const lucideIcons: Partial<Record<IconName, LucideIcon>> = {
   "log-out": LogOut,
   check: Check,
   plus: Plus,
+  "chevron-up": ChevronUp,
+  lock: Lock,
+  clock: Clock,
+  "eye-off": EyeOff,
+  "alert-circle": CircleAlert,
+  info: Info,
+  message: MessageSquare,
 };
 
 export function Icon({
@@ -62,7 +83,8 @@ export function Icon({
 }: {
   name: IconName;
   className?: never;
-  size?: 16 | 20;
+  /** DESIGN.md §7: 16 default, 14 in meta, 12 in badges. */
+  size?: 12 | 14 | 16 | 20;
 }) {
   if (name === "github") return <GithubMark size={size} />;
   if (name === "google") return <GoogleMark size={size} />;

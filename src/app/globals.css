@@ -187,3 +187,62 @@
     transition-duration: 1ms !important;
   }
 }
+
+/* Vote button motion (DESIGN.md §6). Durations and easing are tokens only. */
+@keyframes vote-roll-up {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes vote-roll-down {
+  from {
+    transform: translateY(-50%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes vote-shake {
+  0%,
+  100% {
+    translate: 0;
+  }
+  20%,
+  60% {
+    translate: -2px;
+  }
+  40%,
+  80% {
+    translate: 2px;
+  }
+}
+
+/* Count strip [n-1, n] (up) or [n, n+1] (down), two 18px lines in an 18px mask. */
+@utility animate-vote-roll-up {
+  animation: vote-roll-up var(--dur-slow) --theme(--ease-standard) both;
+}
+
+@utility animate-vote-roll-down {
+  animation: vote-roll-down var(--dur-slow) --theme(--ease-standard) both;
+}
+
+/* Failed vote: revert + 2px shake (320ms = --dur-slow). */
+.is-error {
+  animation: vote-shake var(--dur-slow) --theme(--ease-standard);
+}
+
+/* Toasts (DESIGN.md §6): slide up 8px + fade, dur-base. Only the entry
+   offset is changed, so sonner's stacking (--y when mounted) still applies. */
+[data-sonner-toaster] [data-sonner-toast] {
+  transition-duration: var(--dur-base);
+  transition-timing-function: --theme(--ease-standard);
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-y-position="bottom"][data-mounted="false"] {
+  --y: translateY(8px);
+}
