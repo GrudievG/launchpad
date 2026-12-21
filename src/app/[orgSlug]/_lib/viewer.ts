@@ -3,6 +3,10 @@ import type { Role } from "@/server/auth/roles";
 import { getSession } from "@/server/auth/auth";
 import { loadBoardViewerState } from "@/server/board/viewer";
 import { asOrgId } from "@/server/db/tenant";
+import {
+  loadPostPageViewer,
+  type PostPageViewer,
+} from "@/server/posts/page-viewer";
 
 /**
  * Per-viewer layer of the public pages (design D2). Uncached: it reads the
@@ -60,4 +64,35 @@ export async function getViewerState(
   postIds: string[],
 ): Promise<ViewerState> {
   return viewerStateFor(await headers(), orgId, postIds);
+}
+
+/** The post page's viewer: the shared ViewerState plus post-only facts. */
+export type PostPageViewerState = {
+  viewer: ViewerState;
+  /** Author actions and held comments; null when signed out. */
+  page: PostPageViewer | null;
+};
+
+/** The current request's viewer on the post page of `postId`. */
+export async function getPostPageViewerState(
+  orgId: string,
+  postId: string,
+): Promise<PostPageViewerState> {
+  const session = await getSession(await headers());
+  if (!session) return { viewer: SIGNED_OUT, page: null };
+  const { user } = session;
+  const page = await loadPostPageViewer(asOrgId(orgId), user.id, postId);
+  return {
+    viewer: {
+      signedIn: true,
+      userId: user.id,
+      name: user.name,
+      needsName: user.name.trim() === "",
+      role: page.role,
+      banned: page.banned,
+      votedPostIds: new Set(page.voted ? [postId] : []),
+      ownCommentIds: new Set(page.ownCommentIds),
+    },
+    page,
+  };
 }
