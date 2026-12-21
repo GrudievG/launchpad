@@ -90,7 +90,7 @@ test.describe("primitives on /design", () => {
       await expect(vote).toHaveAttribute("data-voted", "true");
 
       // The fill layer is at full height right away (no 320ms rise).
-      const fill = vote.locator("span").first();
+      const fill = vote.locator("[data-vote-fill]");
       const [fillHeight, buttonHeight] = await Promise.all([
         fill.evaluate((el) => el.getBoundingClientRect().height),
         vote.evaluate((el) => el.getBoundingClientRect().height),
