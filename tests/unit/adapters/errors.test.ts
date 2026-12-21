@@ -4,8 +4,31 @@ import {
   setErrorReporterForTests,
 } from "@/server/adapters/errors";
 
+const sentry = vi.hoisted(() => ({
+  captureException: vi.fn(),
+  isInitialized: vi.fn(() => true),
+}));
+vi.mock("@sentry/nextjs", () => sentry);
+
+// The real env object, made writable per test.
+const mockEnv = vi.hoisted(() => ({
+  SENTRY_DSN: undefined as string | undefined,
+}));
+vi.mock("@/lib/env", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/env")>();
+  return {
+    ...actual,
+    env: new Proxy(actual.env, {
+      get: (target, key) =>
+        key === "SENTRY_DSN" ? mockEnv.SENTRY_DSN : Reflect.get(target, key),
+    }),
+  };
+});
+
 afterEach(() => {
   setErrorReporterForTests(null);
+  mockEnv.SENTRY_DSN = undefined;
+  sentry.captureException.mockReset();
   vi.restoreAllMocks();
 });
 
@@ -37,5 +60,42 @@ describe("reportError", () => {
     reportError("x", { a: 1 });
     expect(seen).toEqual([["x", { a: 1 }]]);
     expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("reportError calls Sentry.captureException with the context as extra when SENTRY_DSN is set, and console.error otherwise", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const err = new Error("boom");
+
+    mockEnv.SENTRY_DSN = "https://public@o0.ingest.sentry.io/0";
+    reportError(err, { op: "vote", orgId: "o1" });
+    expect(sentry.captureException).toHaveBeenCalledTimes(1);
+    expect(sentry.captureException).toHaveBeenCalledWith(err, {
+      extra: { op: "vote", orgId: "o1" },
+    });
+    expect(spy).not.toHaveBeenCalled();
+
+    mockEnv.SENTRY_DSN = undefined;
+    reportError(err, { op: "vote", orgId: "o1" });
+    expect(sentry.captureException).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to console.error when SENTRY_DSN is set but Sentry was never initialised (scripts)", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockEnv.SENTRY_DSN = "https://public@o0.ingest.sentry.io/0";
+    sentry.isInitialized.mockReturnValueOnce(false);
+    reportError(new Error("boom"), { op: "seed" });
+    expect(sentry.captureException).not.toHaveBeenCalled();
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it("never throws when Sentry.captureException throws; logs to console instead", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockEnv.SENTRY_DSN = "https://public@o0.ingest.sentry.io/0";
+    sentry.captureException.mockImplementationOnce(() => {
+      throw new Error("transport down");
+    });
+    expect(() => reportError(new Error("boom"), { op: "x" })).not.toThrow();
+    expect(spy).toHaveBeenCalledTimes(1);
   });
 });
