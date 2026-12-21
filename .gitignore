@@ -45,3 +45,6 @@ pnpm-debug.log*
 
 # Claude Code personal overrides
 .claude/settings.local.json
+
+# Playwright MCP / review screenshots and recordings
+.playwright-mcp/

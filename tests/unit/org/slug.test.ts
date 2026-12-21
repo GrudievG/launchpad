@@ -34,6 +34,7 @@ describe("slug rules", () => {
     "apple-icon",
     "opengraph-image",
     "twitter-image",
+    "design",
   ])("ORG-EC-01: %s is reserved", (s) =>
     expect(validateSlug(s)).toMatchObject({ ok: false, code: "reserved" }),
   );
