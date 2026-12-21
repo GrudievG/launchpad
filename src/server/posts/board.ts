@@ -26,9 +26,9 @@ export type BoardRow = {
 
 /** Board excerpt: the body as plain text, its first 300 characters. */
 const EXCERPT = 300;
-// Raw Markdown read per row before plainText (markup is dropped, so read
-// more than EXCERPT; a body cut here only loses text past the excerpt).
-const EXCERPT_SOURCE = EXCERPT * 10;
+// Raw Markdown read per row before plainText: the whole body (its maximum
+// is 5,000 characters, POST-EC-02), so markup is never cut mid-link.
+const EXCERPT_SOURCE = 5000;
 
 function excerptOf(body: string): string {
   return Array.from(plainText(body)).slice(0, EXCERPT).join("");

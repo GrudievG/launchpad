@@ -54,6 +54,15 @@ describe("getBoardPage", () => {
     expect(byTitle.long!.startsWith("Head word word")).toBe(true);
   });
 
+  it("POST-AC-01: a markup-heavy body is not cut mid-link before plainText", async () => {
+    const org = await makeOrg();
+    const link = `[a](https://example.com/${"x".repeat(100)}) `;
+    await makePost(org, null, { title: "links", body: link.repeat(35) });
+
+    const r = await page(org.orgId, "new", "all");
+    expect(r.rows[0]!.excerpt).toBe(Array(35).fill("a").join(" "));
+  });
+
   it("POST-AC-02: Top orders by vote_count, then created_at desc, then id desc", async () => {
     const org = await makeOrg();
     const t = (m: number) => new Date(Date.UTC(2026, 11, 1, 0, m));
