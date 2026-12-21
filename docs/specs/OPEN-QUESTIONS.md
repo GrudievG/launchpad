@@ -471,3 +471,10 @@ Covers M1 specs only; questions for draft stubs (DUP, ASK, IMPORT, GHDRAFT, TRIA
 - Question: what happens to `![](…)` in posts and comments?
 - Options: (a) allow as today; (b) strip images (render the alt text or a link instead); (c) proxy them through our own image proxy (no viewer IP leaks; extra cost and an SSRF surface).
 - Blocks: decide before the M1 release (POST, COMMENT rendering).
+
+### OQ-88 Merged-post redirect status (found 2026-12-21)
+- **Ruling for M1.2 (2026-12-21):** keep the redirect in the post page loader (`permanentRedirect`). The page streams, so a merged URL answers 200 with a meta-refresh to the target instead of an HTTP 308. No merges exist before M1.3, so nothing user-facing depends on it yet.
+- Sources: POST-EC-12, MERGE-AC-02 ("308 to the target"); `node_modules/next/dist/docs` permanentRedirect.md ("When used in a streaming context, this will insert a meta tag…") and loading.md.
+- Question: where does the true HTTP 308 for merged URLs come from?
+- Options: (a) a proxy (middleware) lookup of merged public ids; (b) a route handler for `/{org}/p/{id}` in front of the page; (c) a redirect table refreshed on merge.
+- Blocks: M1.3 MERGE (decide before merges ship).
