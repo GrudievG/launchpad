@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { requireUser, type SessionUser } from "@/server/auth/guards";
+import { hasRole } from "@/server/auth/roles";
 import {
   findTargetPost,
   loadBoardViewer,
@@ -23,7 +24,11 @@ import { fieldErrorsOf, toResult, type ActionResult } from "./define-action";
 export type PublicCtx = {
   user: SessionUser & { createdAt: Date };
   org: Org;
-  /** The viewer's membership in this org (member table), if any. */
+  /**
+   * The viewer's membership in this org (member table), if any. A row whose
+   * role is not a known role counts as no membership (hasRole, as in
+   * src/server/board/viewer.ts).
+   */
   member: Member | null;
   profile: EndUserProfile | null;
   /** The targeted post, for post- and comment-scoped actions. */
@@ -119,7 +124,11 @@ export function definePublicAction<S extends z.ZodType, T>(
       // 2. org (+ optional membership and profile)
       const viewer = await loadBoardViewer(pick(opts.slugFrom, raw), user.id);
       if (!viewer) throw new NotFoundError();
-      const { org, member, profile } = viewer;
+      const { org, profile } = viewer;
+      const member =
+        viewer.member && hasRole(viewer.member.role, "member")
+          ? viewer.member
+          : null;
 
       // 3. post belongs to the org and is visible
       let post: Post | null = null;
