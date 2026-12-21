@@ -1,5 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
-import { scrubSentryEvent } from "@/lib/scrub-error";
+import { dropConsoleBreadcrumb, scrubSentryEvent } from "@/lib/scrub-error";
 import { sentryDataCollection } from "@/lib/sentry-data-collection";
 
 // Browser Sentry. The browser cannot import src/lib/env.ts (it validates
@@ -17,6 +17,8 @@ if (dsn) {
     dataCollection: sentryDataCollection,
     // Query params (user data) out of error messages.
     beforeSend: scrubSentryEvent,
+    // Console breadcrumbs carry raw logged errors (params, pg detail).
+    beforeBreadcrumb: dropConsoleBreadcrumb,
     // Errors only: no tracing and no Session Replay.
     tracesSampleRate: 0,
     replaysSessionSampleRate: 0,

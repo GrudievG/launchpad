@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { format } from "node:util";
 import { DrizzleQueryError } from "drizzle-orm";
 import {
   reportError,
@@ -152,5 +153,23 @@ describe("personal data in error messages", () => {
       },
       extra: {},
     });
+  });
+
+  it("initSentryServer installs a beforeBreadcrumb that drops console breadcrumbs", () => {
+    mockEnv.SENTRY_DSN = "https://public@o0.ingest.sentry.io/0";
+    initSentryServer();
+    const options = sentry.init.mock.calls.at(-1)![0] as {
+      beforeBreadcrumb: (b: unknown) => unknown;
+    };
+    const err = queryError();
+    expect(
+      options.beforeBreadcrumb({
+        category: "console",
+        message: format(err),
+        data: { arguments: [err] },
+      }),
+    ).toBeNull();
+    const nav = { category: "navigation", data: { to: "/acme" } };
+    expect(options.beforeBreadcrumb(nav)).toBe(nav);
   });
 });
