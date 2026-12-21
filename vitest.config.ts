@@ -28,7 +28,7 @@ export default defineConfig({
         test: {
           name: "unit",
           environment: "node",
-          include: ["tests/unit/**/*.test.ts"],
+          include: ["tests/unit/**/*.test.{ts,tsx}"],
           env: {
             ...baseEnv,
             DATABASE_URL: "postgres://test:test@localhost:5433/unit",
