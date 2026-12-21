@@ -246,6 +246,7 @@
   transition-timing-function: --theme(--ease-standard);
 }
 
-[data-sonner-toaster] [data-sonner-toast][data-y-position="bottom"][data-mounted="false"] {
+[data-sonner-toaster]
+  [data-sonner-toast][data-y-position="bottom"][data-mounted="false"] {
   --y: translateY(8px);
 }
