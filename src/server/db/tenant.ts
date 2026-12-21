@@ -1,9 +1,36 @@
 // Tenant-scoped data access (ORG-AC-09, ADR-0009). Every query on a tenant
 // table goes through tenant(orgId), which adds the organization filter itself.
 // Later domains add their tables here.
-import { and, asc, eq } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  inArray,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm";
 import { db as defaultDb, type Db } from "./client";
-import { boards, type Board, type NewBoard } from "./schema";
+import {
+  boards,
+  comments,
+  endUserProfiles,
+  member,
+  moderationChecks,
+  organization,
+  postSubscriptions,
+  posts,
+  votes,
+  type Board,
+  type Comment,
+  type EndUserProfile,
+  type NewBoard,
+  type NewComment,
+  type NewEndUserProfile,
+  type NewPost,
+  type Org,
+  type Post,
+} from "./schema";
 
 export type OrgId = string & { readonly __brand: "OrgId" };
 
@@ -21,10 +48,52 @@ export function asOrgId(id: string): OrgId {
   return id;
 }
 
+/** True for a string Postgres accepts as uuid (guards forged ids). */
+export const isUuid = (s: string): boolean => UUID_RE.test(s);
+
+type PostKey = { id: string } | { publicId: string };
+type PostPatch = Partial<Omit<NewPost, "id" | "organizationId">>;
+type CommentPatch = Partial<
+  Omit<NewComment, "id" | "organizationId" | "postId">
+>;
+
 export function tenant(orgId: OrgId) {
   assertOrgId(orgId);
 
+  const postWhere = (key: PostKey) =>
+    and(
+      eq(posts.organizationId, orgId),
+      "id" in key ? eq(posts.id, key.id) : eq(posts.publicId, key.publicId),
+    );
+  const commentWhere = (id: string) =>
+    and(eq(comments.organizationId, orgId), eq(comments.id, id));
+
   return {
+    /** The org row itself (the tenant root). */
+    organization: {
+      async get(db: Db = defaultDb): Promise<Org | null> {
+        const [row] = await db
+          .select()
+          .from(organization)
+          .where(eq(organization.id, orgId))
+          .limit(1);
+        return row ?? null;
+      },
+    },
+
+    members: {
+      async has(userId: string, db: Db = defaultDb): Promise<boolean> {
+        const [row] = await db
+          .select({ id: member.id })
+          .from(member)
+          .where(
+            and(eq(member.organizationId, orgId), eq(member.userId, userId)),
+          )
+          .limit(1);
+        return row !== undefined;
+      },
+    },
+
     boards: {
       list(db: Db = defaultDb): Promise<Board[]> {
         return db
@@ -52,6 +121,396 @@ export function tenant(orgId: OrgId) {
           .values({ ...values, organizationId: orgId })
           .returning();
         return row;
+      },
+    },
+
+    posts: {
+      async byPublicId(
+        publicId: string,
+        db: Db = defaultDb,
+      ): Promise<Post | null> {
+        const [row] = await db
+          .select()
+          .from(posts)
+          .where(postWhere({ publicId }))
+          .limit(1);
+        return row ?? null;
+      },
+      async byId(id: string, db: Db = defaultDb): Promise<Post | null> {
+        if (!isUuid(id)) return null;
+        const [row] = await db
+          .select()
+          .from(posts)
+          .where(postWhere({ id }))
+          .limit(1);
+        return row ?? null;
+      },
+      /** `select … for update`: serializes writes that depend on the row. */
+      async lockForUpdate(
+        key: PostKey,
+        db: Db = defaultDb,
+      ): Promise<Post | null> {
+        if ("id" in key && !isUuid(key.id)) return null;
+        const [row] = await db
+          .select()
+          .from(posts)
+          .where(postWhere(key))
+          .limit(1)
+          .for("update");
+        return row ?? null;
+      },
+      async byIdempotencyKey(
+        authorId: string,
+        key: string,
+        db: Db = defaultDb,
+      ): Promise<Post | null> {
+        const [row] = await db
+          .select()
+          .from(posts)
+          .where(
+            and(
+              eq(posts.organizationId, orgId),
+              eq(posts.authorId, authorId),
+              eq(posts.idempotencyKey, key),
+            ),
+          )
+          .limit(1);
+        return row ?? null;
+      },
+      /** Null when (author_id, idempotency_key) already exists. */
+      async insert(
+        values: Omit<NewPost, "organizationId">,
+        db: Db = defaultDb,
+      ): Promise<Post | null> {
+        const [row] = await db
+          .insert(posts)
+          .values({ ...values, organizationId: orgId })
+          .onConflictDoNothing({
+            target: [posts.authorId, posts.idempotencyKey],
+          })
+          .returning();
+        return row ?? null;
+      },
+      async update(
+        id: string,
+        patch: PostPatch,
+        db: Db = defaultDb,
+      ): Promise<Post> {
+        const [row] = await db
+          .update(posts)
+          .set(patch)
+          .where(postWhere({ id }))
+          .returning();
+        return row;
+      },
+      async delete(id: string, db: Db = defaultDb): Promise<void> {
+        await db.delete(posts).where(postWhere({ id }));
+      },
+      /** Atomic `vote_count + delta`; never touches updated_at. */
+      async addVotes(
+        id: string,
+        delta: number,
+        db: Db = defaultDb,
+      ): Promise<number> {
+        const [row] = await db
+          .update(posts)
+          .set({ voteCount: sql`${posts.voteCount} + ${delta}` })
+          .where(postWhere({ id }))
+          .returning({ voteCount: posts.voteCount });
+        return row.voteCount;
+      },
+      /** Atomic `comment_count + delta`; never touches updated_at. */
+      async addComments(
+        id: string,
+        delta: number,
+        db: Db = defaultDb,
+      ): Promise<void> {
+        await db
+          .update(posts)
+          .set({ commentCount: sql`${posts.commentCount} + ${delta}` })
+          .where(postWhere({ id }));
+      },
+      /**
+       * VOTE-AC-11: sets vote_count = count(votes) (incl. anonymized votes)
+       * for every post of the org where they differ. Returns the rows fixed.
+       */
+      async recountVotes(db: Db = defaultDb): Promise<number> {
+        const fixed = await db.execute<{ id: string }>(sql`
+          update ${posts} p
+          set vote_count = c.n
+          from (
+            select p2.id, count(v.id)::int as n
+            from ${posts} p2
+            left join ${votes} v
+              on v.post_id = p2.id and v.organization_id = p2.organization_id
+            where p2.organization_id = ${orgId}
+            group by p2.id
+          ) c
+          where p.id = c.id
+            and p.organization_id = ${orgId}
+            and p.vote_count <> c.n
+          returning p.id`);
+        return fixed.rows.length;
+      },
+    },
+
+    votes: {
+      /** `on conflict do nothing returning`: true only if a row was inserted. */
+      async insert(
+        postId: string,
+        userId: string,
+        db: Db = defaultDb,
+      ): Promise<boolean> {
+        const rows = await db
+          .insert(votes)
+          .values({ organizationId: orgId, postId, userId })
+          .onConflictDoNothing({ target: [votes.postId, votes.userId] })
+          .returning({ id: votes.id });
+        return rows.length === 1;
+      },
+      /** `delete … returning`: true only if a row was deleted. */
+      async delete(
+        postId: string,
+        userId: string,
+        db: Db = defaultDb,
+      ): Promise<boolean> {
+        const rows = await db
+          .delete(votes)
+          .where(
+            and(
+              eq(votes.organizationId, orgId),
+              eq(votes.postId, postId),
+              eq(votes.userId, userId),
+            ),
+          )
+          .returning({ id: votes.id });
+        return rows.length > 0;
+      },
+      /** Any vote not by `userId` (anonymized votes included). */
+      async othersExist(
+        postId: string,
+        userId: string,
+        db: Db = defaultDb,
+      ): Promise<boolean> {
+        const [row] = await db
+          .select({ id: votes.id })
+          .from(votes)
+          .where(
+            and(
+              eq(votes.organizationId, orgId),
+              eq(votes.postId, postId),
+              sql`${votes.userId} is distinct from ${userId}`,
+            ),
+          )
+          .limit(1);
+        return row !== undefined;
+      },
+    },
+
+    subscriptions: {
+      async add(
+        postId: string,
+        userId: string,
+        db: Db = defaultDb,
+      ): Promise<void> {
+        await db
+          .insert(postSubscriptions)
+          .values({ organizationId: orgId, postId, userId })
+          .onConflictDoNothing();
+      },
+      async remove(
+        postId: string,
+        userId: string,
+        db: Db = defaultDb,
+      ): Promise<void> {
+        await db
+          .delete(postSubscriptions)
+          .where(
+            and(
+              eq(postSubscriptions.organizationId, orgId),
+              eq(postSubscriptions.postId, postId),
+              eq(postSubscriptions.userId, userId),
+            ),
+          );
+      },
+    },
+
+    comments: {
+      async byId(id: string, db: Db = defaultDb): Promise<Comment | null> {
+        if (!isUuid(id)) return null;
+        const [row] = await db
+          .select()
+          .from(comments)
+          .where(commentWhere(id))
+          .limit(1);
+        return row ?? null;
+      },
+      async lockForUpdate(
+        id: string,
+        db: Db = defaultDb,
+      ): Promise<Comment | null> {
+        if (!isUuid(id)) return null;
+        const [row] = await db
+          .select()
+          .from(comments)
+          .where(commentWhere(id))
+          .limit(1)
+          .for("update");
+        return row ?? null;
+      },
+      async byIdempotencyKey(
+        authorId: string,
+        key: string,
+        db: Db = defaultDb,
+      ): Promise<Comment | null> {
+        const [row] = await db
+          .select()
+          .from(comments)
+          .where(
+            and(
+              eq(comments.organizationId, orgId),
+              eq(comments.authorId, authorId),
+              eq(comments.idempotencyKey, key),
+            ),
+          )
+          .limit(1);
+        return row ?? null;
+      },
+      /** Null when (author_id, idempotency_key) already exists. */
+      async insert(
+        values: Omit<NewComment, "organizationId">,
+        db: Db = defaultDb,
+      ): Promise<Comment | null> {
+        const [row] = await db
+          .insert(comments)
+          .values({ ...values, organizationId: orgId })
+          .onConflictDoNothing({
+            target: [comments.authorId, comments.idempotencyKey],
+          })
+          .returning();
+        return row ?? null;
+      },
+      async update(
+        id: string,
+        patch: CommentPatch,
+        db: Db = defaultDb,
+      ): Promise<Comment> {
+        const [row] = await db
+          .update(comments)
+          .set(patch)
+          .where(commentWhere(id))
+          .returning();
+        return row;
+      },
+      /** A non-deleted official reply exists (POST-AC-08). */
+      async hasOfficial(postId: string, db: Db = defaultDb): Promise<boolean> {
+        const [row] = await db
+          .select({ id: comments.id })
+          .from(comments)
+          .where(
+            and(
+              eq(comments.organizationId, orgId),
+              eq(comments.postId, postId),
+              eq(comments.isOfficial, true),
+              isNull(comments.deletedAt),
+            ),
+          )
+          .limit(1);
+        return row !== undefined;
+      },
+      /**
+       * POST-EC-19: any comment (deleted ones included) by someone other than
+       * `userId`, or any official reply.
+       */
+      async othersExist(
+        postId: string,
+        userId: string,
+        db: Db = defaultDb,
+      ): Promise<boolean> {
+        const [row] = await db
+          .select({ id: comments.id })
+          .from(comments)
+          .where(
+            and(
+              eq(comments.organizationId, orgId),
+              eq(comments.postId, postId),
+              or(
+                sql`${comments.authorId} is distinct from ${userId}`,
+                eq(comments.isOfficial, true),
+              ),
+            ),
+          )
+          .limit(1);
+        return row !== undefined;
+      },
+      async idsByAuthor(
+        postId: string,
+        userId: string,
+        db: Db = defaultDb,
+      ): Promise<string[]> {
+        const rows = await db
+          .select({ id: comments.id })
+          .from(comments)
+          .where(
+            and(
+              eq(comments.organizationId, orgId),
+              eq(comments.postId, postId),
+              eq(comments.authorId, userId),
+            ),
+          );
+        return rows.map((r) => r.id);
+      },
+    },
+
+    profiles: {
+      async byUser(
+        userId: string,
+        db: Db = defaultDb,
+      ): Promise<EndUserProfile | null> {
+        const [row] = await db
+          .select()
+          .from(endUserProfiles)
+          .where(
+            and(
+              eq(endUserProfiles.organizationId, orgId),
+              eq(endUserProfiles.userId, userId),
+            ),
+          )
+          .limit(1);
+        return row ?? null;
+      },
+      /** `on conflict do nothing`: null when the profile already exists. */
+      async insertIfMissing(
+        values: Omit<NewEndUserProfile, "organizationId">,
+        db: Db = defaultDb,
+      ): Promise<EndUserProfile | null> {
+        const [row] = await db
+          .insert(endUserProfiles)
+          .values({ ...values, organizationId: orgId })
+          .onConflictDoNothing({
+            target: [endUserProfiles.organizationId, endUserProfiles.userId],
+          })
+          .returning();
+        return row ?? null;
+      },
+    },
+
+    moderationChecks: {
+      async deleteForTargets(
+        targetType: "post" | "comment" | "profile",
+        targetIds: string[],
+        db: Db = defaultDb,
+      ): Promise<void> {
+        if (targetIds.length === 0) return;
+        await db
+          .delete(moderationChecks)
+          .where(
+            and(
+              eq(moderationChecks.organizationId, orgId),
+              eq(moderationChecks.targetType, targetType),
+              inArray(moderationChecks.targetId, targetIds),
+            ),
+          );
       },
     },
   };
