@@ -39,7 +39,7 @@ Out: voting (VOTE — except triggering the author auto-vote) · comments (COMME
 - POST-EC-09 Visitor starts a draft in browser A but opens the magic link in browser B → B has no draft; user lands on the board signed in; A still holds the draft and auto-submits once A is signed in. **[decided — OQ-35]**
 - POST-EC-10 `public_id` of another org's post under this org's slug → 404 (ORG-EC-06).
 - POST-EC-11 Author account deleted → post stays, author shown as "Deleted user"; nobody can edit or delete it as author.
-- POST-EC-12 Merged post URL → redirect to target (MERGE-AC-02).
+- POST-EC-12 Merged post URL → redirect to target (MERGE-AC-02). Note (M1.2): the merged URL redirects via `permanentRedirect` in the page loader, which is a meta-refresh (status 200) while the page streams; a true HTTP 308 at the proxy/route level is planned for M1.3 when merges ship ([OQ-88](OPEN-QUESTIONS.md)).
 - POST-EC-13 Moderation decides pending on an auto-submitted draft → author sees the post page with the "Awaiting approval" banner, not an error.
 - POST-EC-14 Edit submitted after an admin changed the status (race) → server re-checks the edit lock and rejects.
 - POST-EC-15 Rate limiter unavailable (Upstash error or 2 s timeout) → posting and editing fail open: the error is reported to Sentry and the post is created or updated (moderation still runs). **[decided — OQ-34]**
