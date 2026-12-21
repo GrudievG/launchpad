@@ -173,6 +173,9 @@ describe("setVote", () => {
     expect(first.profileCreated).toBe(true);
     expect(second.profileCreated).toBe(false);
     expect(second.profileId).toBe(first.profileId);
+    // An empty name needs no D8 re-check.
+    expect(first.profileRecheck).toBeNull();
+    expect(second.profileRecheck).toBeNull();
     const profiles = await db.select().from(endUserProfiles);
     expect(profiles).toHaveLength(1);
     expect(profiles[0]).toMatchObject({

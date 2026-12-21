@@ -1,4 +1,5 @@
 import { boardTag, postTag } from "@/lib/cache-tags";
+import type { RecheckRequested } from "@/server/adapters/jobs";
 import { db } from "@/server/db/client";
 import type { Comment } from "@/server/db/schema";
 import { tenant, type OrgId } from "@/server/db/tenant";
@@ -35,6 +36,8 @@ export async function createComment(
   recheck: boolean;
   profileCreated: boolean;
   profileId: string;
+  /** D8: the new pending profile's name re-check; enqueue after commit. */
+  profileRecheck: RecheckRequested | null;
   tags: string[];
 }> {
   const { body } = parseOrThrow(commentInput, input);
@@ -48,11 +51,11 @@ export async function createComment(
       user.id,
       viewer.isMember,
     );
-    const { profile, created: profileCreated } = await ensureProfile(
-      tx,
-      orgId,
-      user,
-    );
+    const {
+      profile,
+      created: profileCreated,
+      recheck: profileRecheck,
+    } = await ensureProfile(tx, orgId, user);
     if (profile.bannedAt) throw new ForbiddenError(BANNED_FROM_COMMENTING);
     if (input.official && !viewer.isMember)
       throw new ForbiddenError(TEAM_ONLY_OFFICIAL);
@@ -63,6 +66,7 @@ export async function createComment(
       recheck,
       profileCreated,
       profileId: profile.id,
+      profileRecheck,
       tags: [postTag(post.id), boardTag(orgId)],
     });
 

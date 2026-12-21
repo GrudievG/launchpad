@@ -93,6 +93,11 @@ describe("comments", () => {
 
     expect(r.created).toBe(true);
     expect(r.profileCreated).toBe(true);
+    // D8: the named user's new pending profile carries its re-check.
+    expect(r.profileRecheck).toMatchObject({
+      targetType: "profile",
+      targetId: r.profileId,
+    });
     expect(r.recheck).toBe(false);
     expect(r.comment).toMatchObject({
       organizationId: org.id,

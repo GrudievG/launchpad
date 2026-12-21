@@ -52,6 +52,15 @@ async function nameState(org: TestOrg, u: U) {
   return row?.state;
 }
 
+/** The user row as stored (name + updated_at = the name's version). */
+async function stored(u: U) {
+  const [row] = await db
+    .select({ name: userTable.name, updatedAt: userTable.updatedAt })
+    .from(userTable)
+    .where(eq(userTable.id, u.id));
+  return row;
+}
+
 const save = (org: TestOrg, u: U, name: string) =>
   db.transaction((tx) => setDisplayName(tx, org.orgId, u.id, name));
 
@@ -70,11 +79,9 @@ describe("setDisplayName", () => {
 
     const r = await save(current, u, "  Ann  ");
 
-    const [saved] = await db
-      .select({ name: userTable.name })
-      .from(userTable)
-      .where(eq(userTable.id, u.id));
+    const saved = await stored(u);
     expect(saved.name).toBe("Ann");
+    const v = nameVersion("Ann", saved.updatedAt);
     expect(classify).toHaveBeenCalledExactlyOnceWith("Ann", {
       timeoutMs: 2000,
       phase: "request",
@@ -91,14 +98,14 @@ describe("setDisplayName", () => {
         x.contentVersion,
       ]),
     ).toEqual([
-      [current.id, "profile", "rules", nameVersion("Ann")],
-      [current.id, "profile", "openai", nameVersion("Ann")],
+      [current.id, "profile", "rules", v],
+      [current.id, "profile", "openai", v],
     ]);
 
     expect(await nameState(other, u)).toBe("pending");
     expect(await nameState(off, u)).toBe("published");
     expect(await nameState(hidden, u)).toBe("hidden");
-    expect(r.rechecks).toEqual([profileRecheck(other.orgId, pOther.id, "Ann")]);
+    expect(r.rechecks).toEqual([profileRecheck(other.orgId, pOther.id, saved)]);
     expect(r.tags.sort()).toEqual(
       [current, other, off, hidden].map((o) => `org:${o.id}`).sort(),
     );
@@ -106,7 +113,7 @@ describe("setDisplayName", () => {
     // The core enqueues after commit (Task 6).
     for (const e of r.rechecks) await enqueueRecheck(e);
     expect(sent.map((e) => e.id)).toEqual([
-      `recheck:profile:${pOther.id}:${nameVersion("Ann")}`,
+      `recheck:profile:${pOther.id}:${v}`,
     ]);
   });
 
@@ -138,7 +145,7 @@ describe("setDisplayName", () => {
     const r = await save(org, u, "Ann [[fake:timeout]]");
     expect(r.state).toBe("pending");
     expect(r.rechecks).toEqual([
-      profileRecheck(org.orgId, r.profileId, "Ann [[fake:timeout]]"),
+      profileRecheck(org.orgId, r.profileId, await stored(u)),
     ]);
   });
 
@@ -170,7 +177,7 @@ describe("setDisplayName", () => {
     expect(await nameState(b, u)).toBe("pending");
 
     const [e] = r.rechecks;
-    expect(e).toEqual(profileRecheck(b.orgId, pB.id, "Bob"));
+    expect(e).toEqual(profileRecheck(b.orgId, pB.id, await stored(u)));
     const applied = await applyRecheckResult(e, clean, 1);
     expect(applied).toEqual({ published: true, tags: [`org:${b.id}`] });
     expect(await nameState(b, u)).toBe("published");
@@ -189,5 +196,65 @@ describe("setDisplayName", () => {
     const r = await applyRecheckResult(first.rechecks[0], clean, 1);
     expect(r.published).toBe(false);
     expect(await nameState(b, u)).toBe("pending");
+  });
+
+  it("MOD-AC-12: saving the same name again changes nothing", async () => {
+    const a = await makeOrg();
+    const b = await makeOrg();
+    const u = await makeUser({ name: "" });
+    await profileIn(b, u);
+    spyClassifier();
+
+    const first = await save(a, u, "Ann");
+    // Org B's re-check publishes the name.
+    expect(
+      (await applyRecheckResult(first.rechecks[0], clean, 1)).published,
+    ).toBe(true);
+    const before = await stored(u);
+    const rowsBefore = await checksFor(first.profileId);
+    const classify = spyClassifier();
+
+    const again = await save(a, u, "  Ann ");
+    expect(again).toEqual({
+      state: "published",
+      recheck: false,
+      profileId: first.profileId,
+      rechecks: [],
+      tags: [],
+    });
+    expect(classify).not.toHaveBeenCalled();
+    expect(await stored(u)).toEqual(before);
+    expect(await checksFor(first.profileId)).toEqual(rowsBefore);
+    expect(await nameState(a, u)).toBe("published");
+    expect(await nameState(b, u)).toBe("published");
+  });
+
+  it("MOD-EC-05: re-saving a previous name produces a new re-check version", async () => {
+    const a = await makeOrg();
+    const b = await makeOrg();
+    const u = await makeUser({ name: "" });
+    await profileIn(b, u);
+    spyClassifier();
+    const sent = captureEvents();
+
+    const first = await save(a, u, "Ann");
+    await save(a, u, "Bob");
+    const third = await save(a, u, "Ann");
+
+    const [e1] = first.rechecks;
+    const [e3] = third.rechecks;
+    expect(e3.version).not.toBe(e1.version);
+    for (const e of [e1, e3]) await enqueueRecheck(e);
+    expect(new Set(sent.map((e) => e.id)).size).toBe(2);
+
+    // The old save's result is stale; the latest save's result applies.
+    expect((await applyRecheckResult(e1, clean, 1)).published).toBe(false);
+    expect(await nameState(b, u)).toBe("pending");
+    expect((await applyRecheckResult(e3, clean, 1)).published).toBe(true);
+    expect(await nameState(b, u)).toBe("published");
+    // Check rows and the event use the identical version string.
+    const rows = await checksFor(third.profileId);
+    expect(rows.at(-1)?.contentVersion).toBe(e3.version);
+    expect(e3.version).toBe(nameVersion("Ann", (await stored(u)).updatedAt));
   });
 });

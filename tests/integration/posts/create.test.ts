@@ -50,6 +50,12 @@ describe("createPost", () => {
     const [profile] = await db.select().from(endUserProfiles);
     expect(profile).toMatchObject({ organizationId: org.id, userId: user.id });
     expect(r.profileId).toBe(profile.id);
+    // D8: the new pending profile's re-check is forwarded for after commit.
+    expect(r.profileRecheck).toMatchObject({
+      organizationId: org.id,
+      targetType: "profile",
+      targetId: profile.id,
+    });
 
     expect(moderate).toHaveBeenCalledOnce();
     expect(moderate.mock.calls[0][1]).toEqual({

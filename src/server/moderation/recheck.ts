@@ -47,16 +47,19 @@ export const commentRecheck = (
   version: contentVersion(comment.updatedAt),
 });
 
-/** Profile name re-check (MOD-AC-12, design D8). */
+/**
+ * Profile name re-check (MOD-AC-12, design D8). `owner` is the user row as
+ * stored (name + updated_at), read in the same transaction.
+ */
 export const profileRecheck = (
   orgId: OrgId,
   profileId: string,
-  name: string,
+  owner: { name: string; updatedAt: Date },
 ): RecheckRequested => ({
   organizationId: orgId,
   targetType: "profile",
   targetId: profileId,
-  version: nameVersion(name),
+  version: nameVersion(owner.name, owner.updatedAt),
 });
 
 /**
@@ -88,7 +91,11 @@ type Target = {
 async function userById(db: Db, id: string | null) {
   if (!id) return null;
   const [row] = await db
-    .select({ name: user.name, createdAt: user.createdAt })
+    .select({
+      name: user.name,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+    })
     .from(user)
     .where(eq(user.id, id))
     .limit(1);
@@ -165,7 +172,7 @@ async function loadTarget(
       return {
         type: "profile",
         state: profile.nameModerationState,
-        version: nameVersion(owner.name),
+        version: nameVersion(owner.name, owner.updatedAt),
         text: owner.name,
         userCreatedAt: owner.createdAt,
         async publish() {
