@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { cleanText } from "@/lib/text";
+import { hasRole } from "@/server/auth/roles";
+import type { Org } from "@/server/db/schema";
 import { tenant, type OrgId } from "@/server/db/tenant";
 import { parseOrThrow } from "@/server/posts/schemas";
 
@@ -38,6 +40,22 @@ export const moderationSettingsInput = z.object({
 });
 
 export type ModerationSettings = z.output<typeof moderationSettingsInput>;
+
+/**
+ * What the settings card shows (MOD-AC-08): only Admin/Owner may edit, a
+ * member gets the same values read-only. `approve_all` shows as Automatic
+ * until M1.3 (MOD-AC-11).
+ */
+export function moderationSettingsView(
+  org: Pick<Org, "moderationMode" | "wordBlocklist">,
+  role: string,
+): { editable: boolean; mode: "auto" | "off"; blocklist: string[] } {
+  return {
+    editable: hasRole(role, "admin"),
+    mode: org.moderationMode === "off" ? "off" : "auto",
+    blocklist: org.wordBlocklist,
+  };
+}
 
 /**
  * Saves the org's mode and blocklist; the next check uses them (MOD-AC-08).
