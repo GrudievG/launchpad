@@ -80,8 +80,7 @@ describe("magic link rate limits", () => {
         ).status,
       ).toBe(200);
     expect(
-      (await requestMagicLink("p10@x.com", { ip: "4.4.4.4, 10.9.9.9" }))
-        .status,
+      (await requestMagicLink("p10@x.com", { ip: "4.4.4.4, 10.9.9.9" })).status,
     ).toBe(429);
   });
 
