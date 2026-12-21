@@ -8,11 +8,11 @@ afterEach(() => setJobSenderForTests(null));
 describe("inngestClientOptions", () => {
   const keys = { INNGEST_EVENT_KEY: "evt", INNGEST_SIGNING_KEY: "sig" };
 
-  it("uses the git branch as the Inngest branch environment on previews", () => {
+  it("uses INNGEST_ENV as the Inngest branch environment on previews", () => {
     const o = inngestClientOptions({
       ...keys,
       VERCEL_ENV: "preview",
-      VERCEL_GIT_COMMIT_REF: "feat/m1.2-public-board",
+      INNGEST_ENV: "feat/m1.2-public-board",
     } as ServerEnv);
     expect(o).toMatchObject({
       id: "launchpad",
@@ -27,7 +27,6 @@ describe("inngestClientOptions", () => {
     const o = inngestClientOptions({
       ...keys,
       VERCEL_ENV: "production",
-      VERCEL_GIT_COMMIT_REF: "main",
     } as ServerEnv);
     expect(o.env).toBeUndefined();
   });

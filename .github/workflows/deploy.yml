@@ -83,3 +83,16 @@ jobs:
             exit 1
           fi
           echo "Deployed: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      # The Inngest Vercel integration doesn't sync Git-less CLI deployments, so
+      # the app is synced here through the stable production domain (not
+      # protected), which Inngest then calls.
+      - name: Sync Inngest app
+        run: |
+          status=$(curl -sS -o sync.json -w '%{http_code}' -X PUT \
+            "https://launchpad.grudievg.dev/api/inngest")
+          cat sync.json; echo
+          if [ "$status" != "200" ]; then
+            echo "::error::Inngest sync failed with HTTP $status"
+            exit 1
+          fi
