@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { sql } from "drizzle-orm";
 import { db } from "@/server/db/client";
 import { votes } from "@/server/db/schema";
 import { tenant } from "@/server/db/tenant";
 import { recount } from "@/server/votes/recount";
+import { someoneWaitsOnALock } from "../helpers/db";
 import {
   makeOrg,
   makePost,
@@ -11,18 +11,6 @@ import {
   reloadPost,
   votesOf,
 } from "../helpers/factories";
-
-/** Resolves once another backend waits on a lock (polls pg_stat_activity). */
-async function someoneWaitsOnALock(): Promise<void> {
-  for (let i = 0; i < 200; i++) {
-    const { rows } = await db.execute<{ n: number }>(sql`
-      select count(*)::int as n from pg_stat_activity
-      where datname = current_database() and wait_event_type = 'Lock'`);
-    if (rows[0].n > 0) return;
-    await new Promise((r) => setTimeout(r, 10));
-  }
-  throw new Error("no backend waited on a lock");
-}
 
 describe("recount", () => {
   it("VOTE-AC-11: recount fixes drift (incl. anonymized votes), is idempotent and scoped to one org", async () => {

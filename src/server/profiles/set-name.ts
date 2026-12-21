@@ -51,13 +51,17 @@ export async function setDisplayName(
   const t = tenant(orgId);
 
   // Lock the user row: concurrent saves are serialized, so each gets its
-  // own updated_at (the name's version).
+  // own updated_at (the name's version). FOR NO KEY UPDATE, not FOR UPDATE:
+  // it must not conflict with the FOR KEY SHARE that a concurrent
+  // end_user_profiles insert takes on user via its FK (that would deadlock
+  // with our own profile insert waiting on theirs). It does conflict with
+  // ensureProfile's FOR SHARE read, so a lazy profile sees the final name.
   const [current] = await tx
     .select({ name: user.name, updatedAt: user.updatedAt })
     .from(user)
     .where(eq(user.id, userId))
     .limit(1)
-    .for("update");
+    .for("no key update");
   if (!current) throw new NotFoundError();
   const org = await t.organization.get(tx);
   if (!org) throw new NotFoundError();
