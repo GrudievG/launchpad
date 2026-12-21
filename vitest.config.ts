@@ -14,6 +14,8 @@ const baseEnv = {
   GOOGLE_CLIENT_SECRET: "test-google-secret",
   EMAIL_FROM: "Launchpad <noreply@example.com>",
   RATE_LIMIT_BACKEND: "memory",
+  MODERATION_PROVIDER: "fake",
+  INNGEST_DEV: "1",
 };
 
 export default defineConfig({

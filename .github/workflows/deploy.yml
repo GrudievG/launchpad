@@ -59,6 +59,9 @@ jobs:
           RESEND_API_KEY: build-placeholder
           UPSTASH_REDIS_REST_URL: https://build-placeholder.upstash.io
           UPSTASH_REDIS_REST_TOKEN: build-placeholder
+          OPENAI_API_KEY: build-placeholder
+          INNGEST_EVENT_KEY: build-placeholder
+          INNGEST_SIGNING_KEY: build-placeholder
         run: vercel build --prod --token="$VERCEL_TOKEN"
 
       # Build first: a failing build stops the release before the database changes.

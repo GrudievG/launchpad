@@ -9,10 +9,10 @@ Unresolved ambiguities: [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md). Template: [_temp
 | [AUTH](AUTH-auth-and-accounts.md) | Auth and accounts | M1.1 | done | [design](../superpowers/specs/2026-12-04-m1.1-skeleton-design.md) | [plan](../superpowers/plans/2026-12-04-m1.1-skeleton.md) | [#2](https://github.com/GrudievG/launchpad/pull/2), [#3](https://github.com/GrudievG/launchpad/pull/3), release [#5](https://github.com/GrudievG/launchpad/pull/5) |
 | [ORG](ORG-organizations.md) | Organizations, slugs, default board, roles | M1.1 | done | [design](../superpowers/specs/2026-12-04-m1.1-skeleton-design.md) | [plan](../superpowers/plans/2026-12-04-m1.1-skeleton.md) | [#2](https://github.com/GrudievG/launchpad/pull/2), [#3](https://github.com/GrudievG/launchpad/pull/3), release [#5](https://github.com/GrudievG/launchpad/pull/5) |
 | [MEMBER](MEMBER-members-and-invites.md) | Members, invites, role changes | M1.3 (role checks M1.1) | ready | — | — | — |
-| [POST](POST-posts.md) | Posts and board | M1.2 | ready | — | — | — |
-| [VOTE](VOTE-voting.md) | Voting | M1.2 | ready | — | — | — |
-| [COMMENT](COMMENT-comments.md) | Comments and official reply | M1.2 | ready | — | — | — |
-| [MOD](MOD-moderation.md) | Pre-publish moderation | M1.2 | ready | — | — | — |
+| [POST](POST-posts.md) | Posts and board | M1.2 | in-progress | [design](../superpowers/specs/2026-12-20-m1.2-public-board-design.md) | [plan](../superpowers/plans/2026-12-20-m1.2-public-board.md) | — |
+| [VOTE](VOTE-voting.md) | Voting | M1.2 | in-progress | [design](../superpowers/specs/2026-12-20-m1.2-public-board-design.md) | [plan](../superpowers/plans/2026-12-20-m1.2-public-board.md) | — |
+| [COMMENT](COMMENT-comments.md) | Comments and official reply | M1.2 | in-progress | [design](../superpowers/specs/2026-12-20-m1.2-public-board-design.md) | [plan](../superpowers/plans/2026-12-20-m1.2-public-board.md) | — |
+| [MOD](MOD-moderation.md) | Pre-publish moderation | M1.2 | in-progress | [design](../superpowers/specs/2026-12-20-m1.2-public-board-design.md) | [plan](../superpowers/plans/2026-12-20-m1.2-public-board.md) | — |
 | [COMPANY](COMPANY-companies.md) | Companies and customer attributes | M1.3 | ready | — | — | — |
 | [INBOX](INBOX-admin-inbox.md) | Admin inbox and triage | M1.3 | ready | — | — | — |
 | [MERGE](MERGE-merge-posts.md) | Merge posts | M1.3 | ready | — | — | — |

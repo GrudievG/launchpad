@@ -65,6 +65,9 @@ jobs:
           BETTER_AUTH_SECRET: build-placeholder-build-placeholder-0000
           UPSTASH_REDIS_REST_URL: https://build-placeholder.upstash.io
           UPSTASH_REDIS_REST_TOKEN: build-placeholder
+          OPENAI_API_KEY: build-placeholder
+          INNGEST_EVENT_KEY: build-placeholder
+          INNGEST_SIGNING_KEY: build-placeholder
         run: vercel build --token="$VERCEL_TOKEN"
 
 
@@ -138,6 +141,7 @@ jobs:
           EMAIL_FROM: Launchpad <noreply@example.com>
           EMAIL_TRANSPORT: console
           RATE_LIMIT_BACKEND: memory
+          MODERATION_PROVIDER: fake
         run: pnpm db:seed
 
       - name: Deploy
