@@ -3,7 +3,11 @@ import { permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { getSession } from "@/server/auth/auth";
 import { tenant, asOrgId } from "@/server/db/tenant";
-import { toPagePost, type PagePost } from "@/server/posts/public-page";
+import {
+  getPublicPostPage,
+  toPagePost,
+  type PagePost,
+} from "@/server/posts/public-page";
 import { getPostForViewer } from "@/server/posts/read";
 import {
   getOrgPublicCached,
@@ -38,7 +42,13 @@ export const loadPostPage = cache(
     const org = await getOrgPublicCached(orgSlug);
     if (!org) return { kind: "not_found" };
 
-    const published = await getPublishedPostCached(org.id, publicId);
+    const orgId = asOrgId(org.id);
+    // A cached miss can be stale (a held post published since, by the
+    // re-check job): re-read the public data uncached before the held path,
+    // so a published post is never shown as held or hidden from visitors.
+    const published =
+      (await getPublishedPostCached(org.id, publicId)) ??
+      (await getPublicPostPage(orgId, publicId));
     if (published?.kind === "merged")
       redirectToTarget(org.slug, published.targetPublicId);
     if (published?.kind === "post")
@@ -46,7 +56,6 @@ export const loadPostPage = cache(
 
     const session = await getSession(await headers());
     if (!session) return { kind: "not_found" };
-    const orgId = asOrgId(org.id);
     const userId = session.user.id;
     const isMember = await tenant(orgId).members.has(userId);
     const view = await getPostForViewer(orgId, publicId, { userId, isMember });
