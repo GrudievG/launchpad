@@ -75,7 +75,10 @@ export function PostAuthorActions({
             </Button>
           ) : null}
           {canDelete ? (
-            <Button variant="outline" onClick={() => setMode("confirm-delete")}>
+            <Button
+              variant="outline-destructive"
+              onClick={() => setMode("confirm-delete")}
+            >
               Delete
             </Button>
           ) : null}
