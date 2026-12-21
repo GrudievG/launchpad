@@ -19,6 +19,7 @@
   --inverse: #0E1512;
   --inverse-foreground: #FFFFFF;
   --destructive: #B42318;
+  --destructive-foreground: #FFFFFF;
   --destructive-soft: #FDECEA;
   --warning: #86560F;
   --warning-soft: #FBF1DA;
@@ -67,6 +68,7 @@
   --inverse: #E7EDEA;
   --inverse-foreground: #0C110F;
   --destructive: #F97066;
+  --destructive-foreground: #0C110F;
   --destructive-soft: #3A1714;
   --warning: #EFC97A;
   --warning-soft: #3A2E12;
@@ -97,6 +99,7 @@
   --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --font-sans: var(--font-instrument-sans);
   --font-mono: var(--font-geist-mono);
   --color-subtle: var(--subtle);
