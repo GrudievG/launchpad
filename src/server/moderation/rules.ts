@@ -21,8 +21,18 @@ const END = "(?![\\p{L}\\p{N}_-])";
 
 const SCHEME_URL = /(?<![\p{L}\p{N}_])[a-z][a-z0-9+.-]*:\/\/\S+/iu;
 const WWW_HOST = new RegExp(`${START}www\\.${LABEL}`, "iu");
+// File extensions are not TLDs in the path form: "Next.js/React",
+// "src/app.tsx/route" (lower or upper case, like KNOWN_TLD below).
+const FILE_EXTENSIONS = (
+  "js ts jsx tsx mjs cjs md mdx txt json css scss html htm py go rs rb " +
+  "java kt swift php sh yml yaml toml lock xml csv sql vue svelte"
+).split(" ");
+const FILE_EXTENSION = [
+  ...FILE_EXTENSIONS,
+  ...FILE_EXTENSIONS.map((e) => e.toUpperCase()),
+].join("|");
 const DOMAIN_WITH_PATH = new RegExp(
-  `${START}(?:${LABEL}\\.)+\\p{L}{2,}\\/\\S`,
+  `${START}(?:${LABEL}\\.)+(?!(?:${FILE_EXTENSION})\\/)\\p{L}{2,}\\/\\S`,
   "u",
 );
 // The TLD is all lower or all upper case: "tried.So it" is a sentence with

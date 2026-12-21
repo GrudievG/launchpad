@@ -81,6 +81,8 @@ describe("runRules: links from new accounts", () => {
     "go to shop.example.xyz",
     "my.blog/post-1",
     "EXAMPLE.COM",
+    "example.com/a",
+    "t.co/abc",
   ])("MOD-AC-06: %j counts as a link", (text) => {
     expect(rules(text, { createdAt: hoursAgo(1) }).reasons).toEqual([
       "new_account_link",
@@ -99,6 +101,10 @@ describe("runRules: links from new accounts", () => {
     "Version 1.2.3 is out",
     "I tried.So it failed",
     "example.community",
+    "Next.js/React",
+    "Node.js/Express",
+    "src/app.tsx/route",
+    "see config.yaml/env",
   ])("MOD-AC-06: %j is prose, not a link", (text) => {
     expect(rules(text, { createdAt: hoursAgo(1) })).toEqual({
       flagged: false,
