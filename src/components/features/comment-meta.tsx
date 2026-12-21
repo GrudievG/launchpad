@@ -1,11 +1,13 @@
 import { formatDate, isoDate } from "@/lib/dates";
+import type { PageComment } from "@/server/posts/public-page";
 
-// Names that stand for nobody (COMMENT-AC-01, MOD-AC-12): the avatar shows
-// the generic icon, never initials of the placeholder.
-const PLACEHOLDER_NAMES = new Set(["Deleted user", "Anonymous user"]);
-
-export const avatarName = (name: string): string =>
-  PLACEHOLDER_NAMES.has(name) ? "" : name;
+/**
+ * The avatar name of a comment's author: empty (generic icon) for the
+ * placeholder names that stand for nobody (COMMENT-AC-01, MOD-AC-12).
+ */
+export const avatarName = (
+  c: Pick<PageComment, "authorName" | "authorPlaceholder">,
+): string => (c.authorPlaceholder ? "" : c.authorName);
 
 export function CommentDate({ date }: { date: Date }) {
   return <time dateTime={isoDate(date)}>{formatDate(date)}</time>;

@@ -123,6 +123,12 @@ describe("post page loader", () => {
       ["Deleted user", "Would love this", false],
       ["Leo Park", "[deleted]", false],
     ]);
+    expect(page.data.comments.map((c) => c.authorPlaceholder)).toEqual([
+      false,
+      false,
+      true,
+      false,
+    ]);
     // No user ids in the public (cached) data.
     expect(JSON.stringify(page.data)).not.toContain(leo.id);
     expect(JSON.stringify(page.data)).not.toContain(maya.id);
