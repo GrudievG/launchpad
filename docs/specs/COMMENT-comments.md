@@ -1,5 +1,5 @@
 # COMMENT — Comments and official reply
-Status: in-progress · Slice: M1.2 · Owner: Gleb
+Status: done · Slice: M1.2 · Owner: Gleb
 Links: design spec [design](../superpowers/specs/2026-12-20-m1.2-public-board-design.md) · plan [plan](../superpowers/plans/2026-12-20-m1.2-public-board.md) · PR(s) [#13](https://github.com/GrudievG/launchpad/pull/13) · UI: [m1.2-public-board-ui](../design/m1.2-public-board-ui.md) · related ADRs: [ADR-0007](../adr/0007-pre-publish-moderation-hold-don-t-reject.md), [ADR-0008](../adr/0008-account-deletion-anonymizes-instead-of-erasing.md), [ADR-0013](../adr/0013-moderation-classifier-may-run-in-the-request.md)
 Sources: m1-scope §1, §2.5, §2.8, §2.11, §3 · prd §4, §5, §7 · data-model (comments, posts.comment_count, post_subscriptions)
 

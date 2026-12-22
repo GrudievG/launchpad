@@ -20,3 +20,4 @@ Next: <next slice or design session>
 ## Index
 
 - [M1.1 Skeleton — 2026-12-12](2026-12-12-m1.1-skeleton.md)
+- [M1.2 Public board — 2026-12-22](2026-12-22-m1.2-public-board.md)
