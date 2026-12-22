@@ -96,14 +96,20 @@ jobs:
       # protected), which Inngest then calls.
       - name: Sync Inngest app
         run: |
-          # The integration may sync the same deployment concurrently; Inngest
-          # then answers 400 "another sync is already in progress", so retry.
+          # Retry two transient answers:
+          # - 404: for a moment after aliasing, the domain can still serve the
+          #   previous deployment, which may not have /api/inngest yet.
+          # - 400 "another sync is already in progress": the integration may
+          #   sync the same deployment concurrently.
           for attempt in 1 2 3 4 5 6; do
             status=$(curl -sS -o sync.json -w '%{http_code}' -X PUT \
               "https://launchpad.grudievg.dev/api/inngest")
-            cat sync.json; echo
-            [ "$status" = "200" ] && exit 0
-            grep -q "already in progress" sync.json || break
+            [ "$status" = "200" ] && { cat sync.json; echo; exit 0; }
+            echo "Attempt $attempt: HTTP $status"
+            if [ "$status" != "404" ]; then
+              head -c 500 sync.json; echo
+              grep -q "already in progress" sync.json || break
+            fi
             sleep 10
           done
           echo "::error::Inngest sync failed with HTTP $status"
