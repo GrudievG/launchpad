@@ -1,5 +1,5 @@
 # MOD — Pre-publish moderation
-Status: in-progress · Slice: M1.2 (human approve/hide/unhide and mode `approve_all`: M1.3) · Owner: Gleb
+Status: done · Slice: M1.2 (human approve/hide/unhide and mode `approve_all`: M1.3) · Owner: Gleb
 Links: design spec [design](../superpowers/specs/2026-12-20-m1.2-public-board-design.md) · plan [plan](../superpowers/plans/2026-12-20-m1.2-public-board.md) · PR(s) [#13](https://github.com/GrudievG/launchpad/pull/13) · UI: [m1.2-public-board-ui](../design/m1.2-public-board-ui.md) · related ADRs: [ADR-0007](../adr/0007-pre-publish-moderation-hold-don-t-reject.md), [ADR-0005](../adr/0005-inngest-for-background-jobs.md), [ADR-0013](../adr/0013-moderation-classifier-may-run-in-the-request.md)
 Sources: m1-scope §2.3, §2.5, §2.7, §2.8, §3 · prd §5 · data-model (moderation_checks, organization extra fields, end_user_profiles, enums) · ADR-0007
 
@@ -42,7 +42,7 @@ Out: rate limits themselves (each feature) · moderation queue list UI (INBOX) �
 - MOD-EC-09 Pending/hidden content never appears on board, roadmap, changelog links, RSS, sitemap or emails.
 - MOD-EC-10 Classifier input is untrusted user text; title and body checked together; no user text is ever interpreted as instructions.
 - MOD-EC-11 Moderation check for another org's content (forged target id) → impossible via helpers; `moderation_checks.organization_id` always the content's org.
-- MOD-EC-12 OpenAI terms of use for the moderation endpoint must be verified before launch (prd §5) — tracked as a release checklist item, not a test.
+- MOD-EC-12 OpenAI terms of use for the moderation endpoint must be verified before launch (prd §5) — tracked as a release checklist item, not a test. **Checked 2026-12-22 (Gleb):** the [moderation guide](https://developers.openai.com/api/docs/guides/moderation) says the endpoint is free and sets no limit on moderating third-party user content; the only restriction is never submitting known CSAM.
 - MOD-EC-13 Author deletes their own post (POST-AC-09) → its `moderation_checks` rows are deleted in the same transaction. **[decided — OQ-30]**
 
 ## Permissions
